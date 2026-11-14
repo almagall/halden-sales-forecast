@@ -1,0 +1,28 @@
+version: 2
+
+sources:
+  - name: raw_hubspot
+    description: HubSpot CRM objects as synced (simulated for the case study).
+    loaded_at_field: _synced_at
+    freshness:
+      warn_after: {count: 8, period: day}
+      error_after: {count: 15, period: day}
+    tables:
+      - name: owners
+      - name: pipeline_stages
+      - name: companies
+      - name: contacts
+      - name: deals
+      - name: deal_company
+      - name: deal_contact
+      - name: deal_property_history
+      - name: emails
+      - name: calls
+      - name: meetings
+      - name: notes
+      - name: tasks
+  - name: raw_sheets
+    description: Spreadsheets the sales team keeps outside the CRM.
+    tables:
+      - name: quotas
+      - name: rep_commits

@@ -1,0 +1,61 @@
+version: 2
+
+models:
+  - name: dim_reps
+    description: Sales reps (owners with quotas) with team and manager.
+    columns:
+      - name: owner_id
+        data_tests: [unique, not_null]
+      - name: manager_name
+        data_tests: [not_null]
+  - name: dim_companies
+    columns:
+      - name: company_id
+        data_tests: [unique, not_null]
+      - name: segment
+        data_tests:
+          - accepted_values: {arguments: {values: [SMB, Mid-market, Enterprise]}, config: {where: "employees is not null"}}
+  - name: dim_date
+    columns:
+      - name: date
+        data_tests: [unique, not_null]
+  - name: fct_deals
+    description: One row per deal with outcome, hygiene flags and engagement.
+    columns:
+      - name: deal_id
+        data_tests: [unique, not_null]
+      - name: segment
+        data_tests: [not_null]
+      - name: rep_name
+        data_tests: [not_null]
+      - name: closed_at
+        data_tests:
+          - not_null: {config: {where: "is_closed"}}
+  - name: fct_stage_transitions
+    description: Every exit from an open stage (advanced or lost) for conversion and velocity.
+    data_tests:
+      - unique_combination: {arguments: {columns: [deal_id, exited_at]}}
+  - name: fct_activities
+    columns:
+      - name: activity_id
+        data_tests: [unique, not_null]
+  - name: fct_quota_attainment
+    data_tests:
+      - unique_combination: {arguments: {columns: [owner_id, quarter]}}
+  - name: fct_rep_commits
+    data_tests:
+      - unique_combination: {arguments: {columns: [owner_id, week_of]}}
+  - name: fct_deal_snapshots
+    description: >
+      Point-in-time weekly snapshot of every open deal (features as the CRM showed them at the
+      start of each Monday) with the eventual outcome as the label. Training and scoring table.
+    data_tests:
+      - unique_combination: {arguments: {columns: [deal_id, snapshot_week]}}
+    columns:
+      - name: amount
+        data_tests: [not_null]
+      - name: owner_id
+        data_tests: [not_null]
+      - name: outcome
+        data_tests:
+          - accepted_values: {arguments: {values: [won_this_quarter, won_later, lost]}}

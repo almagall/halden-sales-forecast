@@ -1,0 +1,137 @@
+# Halden Equipment Co. - simulation scenario
+# Every pattern the data shows is set here, not hard-coded in the engine.
+# Rates are targets; the engine calibrates hidden effects to hit them.
+
+seed: 39
+
+calendar:
+  warmup_start: 2024-07-01   # pipeline builds up silently; only deals open on cutover are kept
+  cutover: 2025-01-01        # "HubSpot go-live": open deals imported, history starts here
+  history_end: 2026-10-18    # backfill stops here (Sunday); weekly runs take over
+  sim_end: 2027-02-28
+
+company:
+  name: Halden Equipment Co.
+  domain: halden-equipment.com
+  # Quota seasonality (multiplies each rep's base quarterly quota). Averages 1.0.
+  quota_season: {1: 0.92, 2: 1.00, 3: 0.96, 4: 1.12}
+
+managers:
+  - {id: 51800101, first: Dana, last: Whitfield, team: East}
+  - {id: 51800102, first: Renee, last: Calloway, team: West}
+
+# skill: overall win-rate shift (logit). stage: extra shift at one stage exit.
+# optimism: how early reps set close dates (lower = more optimistic).
+# commit_bias: commit / true expected. hygiene: share of CRM habits done right.
+reps:
+  - {id: 51800111, first: Jordan, last: Ortiz,  team: East, quota: 900000, hired: 2023-10-02, skill: 0.10, stage: {qualified: 0.35, discovery: 0.35, proposal: 0.35, negotiation: -1.25}, optimism: 0.70, commit_bias: 1.60, hygiene: 0.60, enterprise_weight: 1.6}
+  - {id: 51800112, first: Anika, last: Patel,   team: East, quota: 850000, hired: 2021-09-13, skill: 0.40, optimism: 0.95, commit_bias: 1.00, hygiene: 0.90}
+  - {id: 51800113, first: Marco, last: Reyes,   team: East, quota: 800000, hired: 2024-08-05, skill: 0.00, stage: {proposal: -0.45}, optimism: 0.85, commit_bias: 1.05, hygiene: 0.70}
+  - {id: 51800114, first: Tyler, last: Brooks,  team: East, quota: 700000, hired: 2025-10-13, skill: -0.25, ramp_days: 180, optimism: 0.80, commit_bias: 1.10, hygiene: 0.60}
+  - {id: 51800115, first: Camila, last: Diaz,   team: East, quota: 500000, hired: 2026-02-16, skill: 0.15, ramp_days: 300, ramp_from: -1.80, optimism: 0.85, commit_bias: 1.05, hygiene: 0.76}
+  - {id: 51800121, first: Sarah, last: Kim,     team: West, quota: 800000, hired: 2022-10-03, skill: 0.30, optimism: 1.00, commit_bias: 0.86, hygiene: 0.84}
+  - {id: 51800122, first: Lucas, last: Chen,    team: West, quota: 780000, hired: 2020-11-02, skill: 0.25, optimism: 0.95, commit_bias: 1.00, hygiene: 0.88}
+  - {id: 51800123, first: Paige, last: Walsh,   team: West, quota: 960000, hired: 2022-10-17, skill: 0.10, optimism: 0.90, commit_bias: 1.02, hygiene: 0.82, enterprise_weight: 1.5}
+  - {id: 51800124, first: Ryan, last: Novak,    team: West, quota: 760000, hired: 2023-10-09, skill: 0.00, optimism: 0.85, commit_bias: 1.06, hygiene: 0.72}
+  - {id: 51800125, first: David, last: Okafor,  team: West, quota: 950000, hired: 2024-10-14, skill: -0.05, stage: {proposal: -0.60}, optimism: 0.85, commit_bias: 1.08, hygiene: 0.66}
+
+pipeline:
+  id: default
+  label: Sales Pipeline
+  stages:   # CRM default probabilities feed the "stage-weighted" forecast
+    - {id: qualified,   label: Qualified,    order: 0, probability: 0.10}
+    - {id: discovery,   label: Discovery,    order: 1, probability: 0.20}
+    - {id: proposal,    label: Proposal,     order: 2, probability: 0.40}
+    - {id: negotiation, label: Negotiation,  order: 3, probability: 0.70}
+    - {id: closedwon,   label: Closed won,   order: 4, probability: 1.00}
+    - {id: closedlost,  label: Closed lost,  order: 5, probability: 0.00}
+  # Normal pass rates out of each stage (multiply out to ~24% overall)
+  pass_rate: {qualified: 0.75, discovery: 0.68, proposal: 0.62, negotiation: 0.75}
+  # Share of total cycle spent in each stage
+  dwell_share: {qualified: 0.18, discovery: 0.24, proposal: 0.32, negotiation: 0.26}
+
+segments:   # Enterprise win_rate is set above its 16% target because stalled big deals pull it down
+  SMB:        {share: 0.50, employees: [10, 99],     typical_amount: 18000,  cycle_days: 40,  win_rate: 0.30, contacts: {1: 0.50, 2: 0.32, 3: 0.13, 4: 0.05}}
+  Mid-market: {share: 0.35, employees: [100, 999],   typical_amount: 55000,  cycle_days: 75,  win_rate: 0.23, contacts: {1: 0.28, 2: 0.34, 3: 0.24, 4: 0.14}}
+  Enterprise: {share: 0.15, employees: [1000, 12000], typical_amount: 160000, cycle_days: 130, win_rate: 0.18, contacts: {1: 0.12, 2: 0.26, 3: 0.30, 4: 0.20, 5: 0.12}}
+
+products:   # amount multiplier, share of deals
+  equipment_purchase: {label: Equipment purchase, share: 0.35, amount_x: 1.25, name: [Forklift fleet, Conveyor line, Dock levelers, Pallet racking, Reach trucks]}
+  equipment_lease:    {label: Equipment lease,    share: 0.25, amount_x: 1.00, name: [Forklift lease, Fleet lease, Reach truck lease, Scissor lift lease]}
+  service_contract:   {label: Service contract,   share: 0.20, amount_x: 0.55, name: [Annual service plan, Preventive maintenance, Fleet service renewal]}
+  retrofit_upgrade:   {label: Retrofit / upgrade, share: 0.20, amount_x: 0.80, name: [Conveyor retrofit, Lithium battery upgrade, Dock door upgrade, Telematics retrofit]}
+
+# hs_analytics_source values follow HubSpot's original-source property
+lead_sources:
+  referral:    {hs: [REFERRALS],                       win_rate: 0.355, smb_tilt: 0.0}
+  inbound_web: {hs: [ORGANIC_SEARCH, DIRECT_TRAFFIC],  win_rate: 0.24, smb_tilt: 0.1}
+  outbound:    {hs: [OFFLINE],                         win_rate: 0.19, smb_tilt: -0.3}
+  paid_social: {hs: [PAID_SOCIAL],                     win_rate: 0.10, smb_tilt: 0.9}
+
+# Mix of new deals by source; paid social starts in Q1 2026 and is scaled up in mid-November 2026
+source_mix:
+  - {from: 2024-07-01, mix: {referral: 0.20, inbound_web: 0.45, outbound: 0.35, paid_social: 0.00}}
+  - {from: 2026-01-05, mix: {referral: 0.19, inbound_web: 0.40, outbound: 0.31, paid_social: 0.10}}
+  - {from: 2026-04-06, mix: {referral: 0.17, inbound_web: 0.37, outbound: 0.28, paid_social: 0.18}}
+  - {from: 2026-07-06, mix: {referral: 0.16, inbound_web: 0.34, outbound: 0.25, paid_social: 0.25}}
+  - {from: 2026-11-16, mix: {referral: 0.11, inbound_web: 0.22, outbound: 0.15, paid_social: 0.52}}
+  - {from: 2027-01-04, mix: {referral: 0.16, inbound_web: 0.33, outbound: 0.24, paid_social: 0.27}}
+
+volume:
+  deals_per_week: 59          # at full team; scaled by active reps' quota and the factors below
+  # Deal creation by month (leads closes by ~1-2 months, which shapes bookings seasonality)
+  month: {1: 0.80, 2: 0.92, 3: 1.05, 4: 1.10, 5: 1.00, 6: 0.85, 7: 0.80, 8: 1.00, 9: 1.30, 10: 1.40, 11: 1.20, 12: 0.65}
+  boosts: [{from: 2026-08-03, to: 2026-10-30, x: 1.12}]   # big Q3 2026 pipeline build: Q4 "looks on track"
+  slow_weeks: [{from: 2025-11-24, to: 2025-11-30, x: 0.55}, {from: 2025-12-22, to: 2026-01-04, x: 0.35},
+               {from: 2026-11-23, to: 2026-11-29, x: 0.55}, {from: 2026-12-21, to: 2027-01-03, x: 0.35},
+               {from: 2024-12-23, to: 2025-01-05, x: 0.35}]
+  existing_company_share: 0.38   # deals at a company already in the CRM
+
+deal_effects:          # hidden "true quality" contributions (logit units, before calibration)
+  contacts_per_extra: 0.33     # each contact beyond the first, up to +3
+  decision_maker: 0.35
+  existing_customer: 0.30
+  noise_sd: 0.85               # unexplained deal quality, so no single field explains everything
+  stage_weight: 0.55           # how much true quality moves each stage's pass rate
+
+behavior:
+  activities_per_day: {qualified: 0.40, discovery: 0.55, proposal: 0.62, negotiation: 0.72}
+  activity_mix: {emails: 0.45, calls: 0.25, meetings: 0.12, notes: 0.10, tasks: 0.08}
+  stall: {min_amount: 100000, base_logit: -2.8, quality_x: -1.1, pass_penalty: -0.9, slow_x: 2.4, activity_x: 0.04}
+  slip_timing_sd: 0.30          # hidden timing trait (independent of quality)
+  slow_for_low_quality: 0.30    # low-quality deals drag on (and get pushed)
+  quarter_end_pull: 0.75        # share of late-negotiation deals pulled into the last 3 weeks
+  quarter_end_horizon: 50       # how far past quarter end a deal can be pulled in from (days)
+  linger_rate: 0.36             # deals that will be lost often drag on (and get pushed) first
+  linger_activity_x: 0.5
+  closedate_upkeep: 0.9         # daily chance (x hygiene^2) a rep fixes a close date that has passed
+  reopen_rate: 0.025            # lost at Proposal/Negotiation, reopened 2-6 weeks later
+  amount_revision_sd: 0.12
+
+lost_reasons:   # base weights by stage reached when lost
+  qualified:   {No fit / not qualified: 0.45, No decision / went dark: 0.30, Budget: 0.15, Chose a competitor: 0.10}
+  discovery:   {No decision / went dark: 0.38, Budget: 0.22, No fit / not qualified: 0.20, Chose a competitor: 0.20}
+  proposal:    {No decision / went dark: 0.46, Price: 0.22, Chose a competitor: 0.20, Timing: 0.12}
+  negotiation: {Chose a competitor: 0.34, Price: 0.30, No decision / went dark: 0.24, Timing: 0.12}
+
+# Dated events (the planted Q4 2026 story and the mid-November drift)
+events:
+  - name: q4_2026_softness           # Proposal -> Negotiation drops to ~48% in Q4 2026
+    from: 2026-10-01
+    to: 2026-12-31
+    pass_shift: {proposal: -0.50, negotiation: -0.06}
+  - name: competitor_lease_promo     # concept drift: late-stage SMB and lease deals lose ~1/3 more often
+    from: 2026-11-16
+    to: 2027-01-31
+    applies_to: {segments: [SMB], products: [equipment_lease]}
+    pass_multiplier: {proposal: 0.85, negotiation: 0.78}
+    lost_reason: Chose a competitor
+    lost_reason_share: 0.70
+  - name: q4_2026_big_deal_stalls     # a few more big deals stall heading into Q4 2026
+    from: 2026-08-15
+    to: 2026-10-18
+    stall_shift: 0.0
+
+checks:
+  normal_quarters: [2025Q1, 2025Q2, 2025Q3, 2025Q4, 2026Q1, 2026Q2, 2026Q3]
+  stall_check_date: 2026-10-18

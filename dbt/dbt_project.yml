@@ -1,0 +1,31 @@
+name: halden
+version: "1.0.0"
+config-version: 2
+profile: halden
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+vars:
+  first_snapshot_week: "2025-01-06"   # first Monday after the HubSpot go-live
+  hygiene_quiet_days: 14
+
+models:
+  halden:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: staging
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+
+snapshots:
+  halden:
+    +target_schema: snapshots

@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: int_deal_stage_exits
+    description: Every exit from an open stage, used for conversion rates and stage velocity.
+    columns:
+      - name: from_stage_id
+        data_tests:
+          - accepted_values: {arguments: {values: [qualified, discovery, proposal, negotiation]}}
+  - name: int_deal_company
+    columns:
+      - name: deal_id
+        data_tests: [unique, not_null]
+  - name: int_data_as_of
+    columns:
+      - name: as_of_date
+        data_tests: [not_null]
