@@ -40,11 +40,26 @@ def requirements() -> list[str]:
     return [ln for ln in lines if ln and not ln.startswith("-")]
 
 
-def ensure_pool():
-    out = subprocess.run(["prefect", "work-pool", "inspect", POOL], capture_output=True, text=True)
-    if out.returncode != 0:
-        subprocess.run(["prefect", "work-pool", "create", POOL, "--type", "prefect:managed"], check=True)
-        print(f"Created managed work pool {POOL}")
+def ensure_pool() -> str:
+    """Use the workspace's managed work pool (the free plan allows one), creating it only if none exists."""
+    from prefect.client.orchestration import get_client
+
+    with get_client(sync_client=True) as client:
+        pools = client.read_work_pools()
+    managed = [p for p in pools if p.type == "prefect:managed"]
+    if managed:
+        name = next((p.name for p in managed if p.name == POOL), managed[0].name)
+        print(f"Using managed work pool '{name}'")
+        return name
+    if pools:
+        names = ", ".join(f"{p.name} ({p.type})" for p in pools)
+        raise SystemExit(
+            f"The free plan allows one work pool and this workspace has: {names}. It isn't a managed pool, "
+            "so delete it in Prefect Cloud (Work pools) and re-run this."
+        )
+    subprocess.run(["prefect", "work-pool", "create", POOL, "--type", "prefect:managed"], check=True)
+    print(f"Created managed work pool {POOL}")
+    return POOL
 
 
 def main():
@@ -52,7 +67,7 @@ def main():
     ap.add_argument("--review", action="store_true", help="don't auto-promote retrained models")
     args = ap.parse_args()
 
-    ensure_pool()
+    pool = ensure_pool()
     try:
         credentials = {"access_token": Secret.load("halden-github-token")}
     except ValueError:
@@ -61,7 +76,7 @@ def main():
     packages = requirements()
     weekly_pipeline.from_source(source=source, entrypoint="flows/weekly.py:weekly_pipeline").deploy(
         name=DEPLOYMENT,
-        work_pool_name=POOL,
+        work_pool_name=pool,
         schedule=Cron("13 7 * * 1", timezone="America/Los_Angeles"),
         parameters={"auto_promote": not args.review},
         # official Prefect image on Python 3.12, matching the Mac and uv.lock
@@ -69,7 +84,7 @@ def main():
         tags=["halden"],
         description="Weekly: load the week, dbt build, score, monitor, retrain when due.",
     )
-    print(f"Deployed {DEPLOYMENT} to {POOL} ({len(packages)} pinned packages). Next run: Monday 7:13am Pacific.")
+    print(f"Deployed {DEPLOYMENT} to {pool} ({len(packages)} pinned packages). Next run: Monday 7:13am Pacific.")
 
 
 if __name__ == "__main__":
