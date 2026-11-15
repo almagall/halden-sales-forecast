@@ -77,7 +77,17 @@ due every 4 weeks, or sooner when drift and slipping accuracy show up together.
 uv run python -m flows.weekly            # the next finished week
 uv run python -m flows.weekly --weeks 3  # catch up, one flow run per week
 uv run python -m flows.weekly --review   # retrain if due, but leave promotion to you
-uv run python -m flows.weekly --serve    # schedule Mondays 7:13am local time and wait for runs
+uv run python -m flows.weekly --serve    # or: schedule from this Mac (only while it's awake)
+```
+
+**In the cloud (free):** the deployment `halden-weekly-monday` runs every Monday at 7:13am Pacific on
+Prefect's managed machines, using the code on GitHub `main` and the settings in the `halden-env`
+Prefect secret. Set up once, then re-run `push_secrets` after changing `.env` and `deploy` after
+changing packages or the schedule:
+
+```bash
+uv run python scripts/push_secrets.py   # .env -> Prefect secret blocks (asks for a read-only GitHub token)
+uv run python -m flows.deploy           # create/update the managed work pool and Monday deployment
 ```
 
 All data is synthetic, generated for a fictional company.

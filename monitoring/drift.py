@@ -221,6 +221,10 @@ def _log_report(summary: dict, html: Path):
         mlflow.set_tags({"kind": "monitoring", "retrain_due": str(summary["retrain_due"]), "reason": str(summary["retrain_reason"])})
         mlflow.log_metrics({k: float(v) for k, v in summary.items() if isinstance(v, (int, float)) and not isinstance(v, bool) and v is not None})
         mlflow.log_artifact(str(html))
+        # cloud machines are wiped after each run, so the week's CRM import file is kept here too
+        crm = ROOT / "outputs" / "crm_exports" / f"deal_scores_for_crm_{summary['snapshot_week']}.csv"
+        if crm.exists():
+            mlflow.log_artifact(str(crm))
 
 
 def main():

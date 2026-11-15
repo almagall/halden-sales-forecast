@@ -17,22 +17,33 @@ Each run, in order:
 from __future__ import annotations
 
 import argparse
+import sys
 import warnings
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # cloud runs load this file by path
 
 import numpy as np
 from prefect import flow, get_run_logger, task
 
+from flows.cloud_env import load_settings
 from flows.run_dbt import run_dbt
 
 
 @task(name="simulate and load week", retries=2, retry_delay_seconds=60)
-def load_week() -> dict:
+def load_week() -> dict | None:
+    """Load the next finished week; None if every finished week is already loaded."""
     from ingestion.db import connect, ensure_tables
     from ingestion.load import advance_one_week
 
     with connect() as conn:
         ensure_tables(conn)
-        return advance_one_week(conn)
+        try:
+            return advance_one_week(conn)
+        except SystemExit as e:
+            if "hasn't finished" in str(e):
+                return None
+            raise RuntimeError(str(e)) from None
 
 
 @task(name="dbt build")
@@ -68,7 +79,11 @@ def weekly_pipeline(auto_promote: bool = True, force_retrain: bool = False) -> d
     np.seterr(all="ignore")
     warnings.filterwarnings("ignore", category=FutureWarning)
 
+    log.info(f"Settings from {load_settings()}")
     week = load_week()
+    if week is None:
+        log.info("Every finished week is already loaded and scored; nothing to do.")
+        return {"week": None}
     log.info(f"Loaded {week['from']} to {week['through']}: {sum(week['rows'].values()):,} rows")
     dbt_build()
     scored = score()
