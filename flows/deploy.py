@@ -37,7 +37,20 @@ def requirements() -> list[str]:
         check=True, cwd=ROOT, capture_output=True,
     )
     lines = [ln.split("#")[0].strip() for ln in path.read_text().splitlines()]
-    return [ln for ln in lines if ln and not ln.startswith("-")]
+    lines = [ln for ln in lines if ln and not ln.startswith("-")]
+    # Prefect installs these as plain arguments, which can't carry markers like "; sys_platform == 'win32'",
+    # so markers are resolved here for the cloud machine (Linux, CPython 3.12) and dropped.
+    from packaging.markers import Marker
+
+    linux = {"sys_platform": "linux", "platform_system": "Linux", "os_name": "posix",
+             "platform_python_implementation": "CPython", "implementation_name": "cpython",
+             "python_version": "3.12", "python_full_version": "3.12.0", "platform_machine": "x86_64"}
+    out = []
+    for ln in lines:
+        req, _, marker = ln.partition(";")
+        if not marker.strip() or Marker(marker.strip()).evaluate(linux):
+            out.append(req.strip())
+    return out
 
 
 def ensure_pool() -> str:

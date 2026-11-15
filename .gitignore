@@ -27,3 +27,4 @@ powerbi/*.pbix.bak
 
 # OS
 .DS_Store
+requirements.txt
