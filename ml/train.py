@@ -3,9 +3,10 @@
     uv run python -m ml.train            # train, register, promote only if the rule passes
     uv run python -m ml.train --promote  # promote the better new model regardless (needs approval)
 
-Promotion rule: the challenger's Brier score on recent resolved deals must beat production's by at
-least 2%, without worse calibration. Each candidate is evaluated by a copy trained only on data from
-before the holdout weeks, so the comparison is out of sample.
+Promotion rule: each model type is graded by a copy trained only on data from before the last 8
+weeks, then scored on those weeks' resolved deals (out of sample). Re-fitting production's own model
+type on fresh data is a routine refresh. Switching to the other type needs a Brier score at least 2%
+better without worse calibration; otherwise production's type is refreshed instead.
 """
 
 from __future__ import annotations
@@ -51,13 +52,13 @@ def calibration_plot(y_this: np.ndarray, p: np.ndarray, path: Path):
     plt.close()
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--promote", action="store_true", help="promote the better new model even if the rule fails")
-    ap.add_argument("--reason", default="scheduled", help="why this retrain ran (scheduled, drift, manual)")
-    args = ap.parse_args()
+def run(reason: str = "scheduled", force_promote: bool = False, auto_promote: bool = True, inputs=None) -> dict:
+    """Train both models, register them, and promote the better one if it passes the rule.
 
-    inputs = load_inputs()
+    auto_promote=False registers the challenger but leaves production alone, so a person can review it
+    in MLflow first and promote it with: uv run python -m ml.promote --version N
+    """
+    inputs = inputs or load_inputs()
     client = setup()
     snaps, x = inputs.snaps, inputs.x
     cutoff = snaps.snapshot_at.max()  # data through the Sunday before the latest snapshot
@@ -90,22 +91,34 @@ def main():
     prod = production_version(client)
     prod_metrics = None
     if prod is not None:
-        prod_model = mlflow.sklearn.load_model(f"models:/{MODEL_NAME}@production")
-        prod_metrics = metrics(y_hold, predict(prod_model, x.loc[hold.index]))
+        # Fair comparison: the production model has already seen most of these holdout weeks, so it's
+        # graded by its own recipe (same model type) re-fit on data from before the holdout. Retraining
+        # that recipe on fresh data is a refresh; switching model type has to clear the 2% bar.
+        prod_kind = prod.tags.get("model_type") or getattr(
+            mlflow.sklearn.load_model(f"models:/{MODEL_NAME}@production"), "kind_", best
+        )
+        prod_metrics = candidates[prod_kind]["metrics"]
     if prod_metrics is None:
-        promote, why = True, "no production model yet"
+        passes, why = True, "no production model yet"
+    elif best == prod_kind:
+        passes, why = True, f"refresh of the production recipe ({best}) on data through {cutoff.date()}"
     else:
         gain = 1 - chal["metrics"]["brier"] / prod_metrics["brier"]
         ece_ok = chal["metrics"]["ece_won_this_quarter"] <= prod_metrics["ece_won_this_quarter"] + PROMOTE_ECE_TOLERANCE
-        promote = (gain >= PROMOTE_MIN_BRIER_GAIN and ece_ok) or args.promote
-        why = f"Brier {gain:+.1%} vs production v{prod.version}, calibration {'ok' if ece_ok else 'worse'}" + (
-            " (manual override)" if args.promote and not (gain >= PROMOTE_MIN_BRIER_GAIN and ece_ok) else ""
-        )
+        passes = gain >= PROMOTE_MIN_BRIER_GAIN and ece_ok
+        why = f"{best} vs production's {prod_kind}: Brier {gain:+.1%}, calibration {'ok' if ece_ok else 'worse'}"
+        if not passes:
+            # the better recipe didn't clear the bar: refresh production's own recipe instead
+            best, chal = prod_kind, candidates[prod_kind]
+            passes, why = True, why + f"; refreshing {prod_kind} instead"
+    promote = (passes and auto_promote) or force_promote
+    if passes and not auto_promote:
+        why += " (waiting for review)"
 
     versions = []
     for kind, c in candidates.items():
         with mlflow.start_run(run_name=f"train-{kind}") as run:
-            mlflow.set_tags({"kind": "train", "model_type": kind, "reason": args.reason})
+            mlflow.set_tags({"kind": "train", "model_type": kind, "reason": reason})
             mlflow.log_params(
                 {
                     "model_type": kind,
@@ -159,7 +172,7 @@ def main():
                 "model_type": v["kind"],
                 "trained_at": pd.Timestamp.now(tz="UTC"),
                 "train_cutoff": cutoff,
-                "reason": args.reason,
+                "reason": reason,
                 "holdout_brier": m["brier"],
                 "holdout_ece": m["ece_won_this_quarter"],
                 "holdout_auc_this_quarter": m["auc_won_this_quarter"],
@@ -171,10 +184,33 @@ def main():
                 "run_id": v["run_id"],
             }
         )
+    if promote:  # only one version is production at a time
+        import sqlalchemy as sa
+
+        from .data import engine
+
+        with engine().begin() as conn:
+            conn.execute(sa.text("update ml.model_versions set promoted = false where promoted"))
     replace_rows(
         pd.DataFrame(rows), "model_versions", "version = any(:v)", {"v": [int(v["version"]) for v in versions]}
     )
     assert CLASSES  # keeps the import for readers: models predict CLASSES in this order
+    return {
+        "challenger": best,
+        "challenger_version": int(chal_version),
+        "promoted": bool(promote),
+        "decision": why,
+        "train_cutoff": str(cutoff.date()),
+        "holdout_brier": candidates[best]["metrics"]["brier"],
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--promote", action="store_true", help="promote the better new model even if the rule fails")
+    ap.add_argument("--reason", default="manual", help="why this retrain ran (scheduled, drift, manual)")
+    args = ap.parse_args()
+    run(reason=args.reason, force_promote=args.promote)
 
 
 if __name__ == "__main__":

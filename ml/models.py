@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pandas as pd
 from lightgbm import LGBMClassifier
@@ -55,7 +57,10 @@ def fit_calibrated(kind: str, x: pd.DataFrame, y: np.ndarray, weeks: pd.Series, 
     base = _fit(kind, x[fit_rows], y[fit_rows], w[fit_rows])
     cal_rows = ~fit_rows if (~fit_rows).any() else fit_rows
     model = CalibratedClassifierCV(FrozenEstimator(base), method="sigmoid")
-    model.fit(x[cal_rows], y[cal_rows], sample_weight=w[cal_rows])
+    with warnings.catch_warnings():
+        # the frozen model is already fitted; weights are meant for the calibration step only
+        warnings.filterwarnings("ignore", message="Since FrozenEstimator does not appear to accept sample_weight")
+        model.fit(x[cal_rows], y[cal_rows], sample_weight=w[cal_rows])
     model.feature_names_ = list(x.columns)
     model.kind_ = kind
     return model

@@ -24,6 +24,7 @@ Scores go back to the CRM as a HubSpot import file.
 ## Setup
 
 ```bash
+brew install libomp          # macOS only: LightGBM needs OpenMP (install Homebrew first: https://brew.sh)
 uv sync                      # creates .venv with Python 3.12 and all dependencies
 cp .env.example .env         # then fill in the values
 uv run python scripts/check_neon.py
@@ -56,6 +57,27 @@ score. Runs are tracked in MLflow (metadata in Neon, model files in Backblaze B2
 uv run python -m ml.backtest   # quarter-by-quarter backtest vs CRM stage % and historical stage rates
 uv run python -m ml.train      # train both models, register, promote only if >=2% better Brier
 uv run python -m ml.score      # score this week's deals, update the forecast, write the CRM import file
+uv run python -m ml.promote --version 5  # point production at a reviewed version (or roll back)
+uv run python scripts/mlflow_ui.py  # MLflow dashboard at http://127.0.0.1:5000 (see docs/mlflow-guide.md)
+```
+
+## Weekly pipeline (Prefect)
+
+`flows/weekly.py` runs the week end to end: simulate and load the week, `dbt build` (a failed test
+stops the run), score deals and update the forecast, monitor, then retrain when due and re-score if a
+new model is promoted.
+
+Monitoring (`monitoring/drift.py`, Evidently) compares this week's open deals with the same weeks of the
+quarter from the year before training, checks the lead-source mix of new deals (PSI), and grades past
+scores of deals that have since closed. Results land in `ml.monitoring_runs` and `ml.feature_drift`,
+and each week's HTML report is logged to the `halden-monitoring` experiment in MLflow. A retrain is
+due every 4 weeks, or sooner when drift and slipping accuracy show up together.
+
+```bash
+uv run python -m flows.weekly            # the next finished week
+uv run python -m flows.weekly --weeks 3  # catch up, one flow run per week
+uv run python -m flows.weekly --review   # retrain if due, but leave promotion to you
+uv run python -m flows.weekly --serve    # schedule Mondays 7:13am local time and wait for runs
 ```
 
 All data is synthetic, generated for a fictional company.

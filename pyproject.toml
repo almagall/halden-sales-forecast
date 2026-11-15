@@ -5,7 +5,7 @@ description = "B2B sales pipeline and forecast: HubSpot-shaped data, dbt, ML sco
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "python-dotenv>=1.0",
-    "pandas>=2.2",
+    "pandas>=2.2,<3",
     "numpy>=1.26",
     "faker>=30.0",
     "pyyaml>=6.0",

@@ -48,8 +48,9 @@ def crm_export(scores: pd.DataFrame, factors: pd.DataFrame, rows: pd.DataFrame, 
     return out.sort_values("win_this_quarter", ascending=False)
 
 
-def main():
-    inputs = load_inputs()
+def run(inputs=None) -> dict:
+    """Score the latest snapshot week with the production model; returns the headline forecast."""
+    inputs = inputs or load_inputs()
     client = setup()
     model, v = load_production(client)
     version = f"v{v.version}"
@@ -89,6 +90,21 @@ def main():
         f"quota ${model_fc.quota / 1e6:.2f}M"
     )
     print(f"CRM import file: {path.relative_to(ROOT)}")
+    return {
+        "week": str(week.date()),
+        "model_version": version,
+        "deals_scored": int(len(rows)),
+        "quarter": model_fc.quarter,
+        "p10": float(model_fc.p10),
+        "p50": float(model_fc.p50),
+        "p90": float(model_fc.p90),
+        "quota": float(model_fc.quota),
+        "crm_file": str(path.relative_to(ROOT)),
+    }
+
+
+def main():
+    run()
 
 
 if __name__ == "__main__":
