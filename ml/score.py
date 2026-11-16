@@ -84,7 +84,7 @@ def run(inputs=None) -> dict:
     path = EXPORT_DIR / f"deal_scores_for_crm_{week.date()}.csv"
     export.to_csv(path, index=False)
 
-    model_fc = fc[fc.method == "model"].iloc[0]
+    model_fc = fc[(fc.method == "model") & (fc.team == "All")].iloc[0]
     print(
         f"Forecast {model_fc.quarter}: P50 ${model_fc.p50 / 1e6:.2f}M (P10 ${model_fc.p10 / 1e6:.2f}M - P90 ${model_fc.p90 / 1e6:.2f}M), "
         f"quota ${model_fc.quota / 1e6:.2f}M"

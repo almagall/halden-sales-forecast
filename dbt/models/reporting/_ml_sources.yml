@@ -1,0 +1,14 @@
+version: 2
+
+# Tables written by the Python ML layer (ml/score.py, ml/train.py, ml/backtest.py, monitoring/drift.py).
+# Reporting views read them live, so they are always current even though dbt runs before scoring.
+sources:
+  - name: ml
+    schema: ml
+    tables:
+      - name: deal_scores
+      - name: deal_score_factors
+      - name: forecasts
+      - name: model_versions
+      - name: monitoring_runs
+      - name: feature_drift

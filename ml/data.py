@@ -57,12 +57,38 @@ def load_quotas() -> pd.DataFrame:
     return read("select quarter, sum(quota_amount) as quota from marts.fct_quota_attainment group by quarter")
 
 
+def load_team_quotas() -> pd.DataFrame:
+    return read("select quarter, team, sum(quota_amount) as quota from marts.fct_quota_attainment group by quarter, team")
+
+
+def _sql_type(series: pd.Series) -> str:
+    if pd.api.types.is_bool_dtype(series):
+        return "boolean"
+    if pd.api.types.is_integer_dtype(series):
+        return "bigint"
+    if pd.api.types.is_float_dtype(series):
+        return "double precision"
+    if pd.api.types.is_datetime64_any_dtype(series):
+        return "timestamptz"
+    return "text"
+
+
 def replace_rows(df: pd.DataFrame, table: str, where: str | None = None, params: dict | None = None):
-    """Delete matching rows (or all rows) from ml.<table>, then append df. Creates the table if needed."""
+    """Delete matching rows (or all rows) from ml.<table>, then append df. Creates the table if needed,
+    and adds any new columns (so adding a column in Python doesn't break existing tables)."""
     eng = engine()
     with eng.begin() as conn:
         conn.execute(sa.text("create schema if not exists ml"))
         exists = conn.execute(sa.text("select to_regclass(:t) is not null"), {"t": f"ml.{table}"}).scalar()
         if exists:
+            have = set(
+                conn.execute(
+                    sa.text("select column_name from information_schema.columns where table_schema = 'ml' and table_name = :t"),
+                    {"t": table},
+                ).scalars()
+            )
+            for col in df.columns:
+                if col not in have:
+                    conn.execute(sa.text(f'alter table ml.{table} add column "{col}" {_sql_type(df[col])}'))
             conn.execute(sa.text(f"delete from ml.{table}" + (f" where {where}" if where else "")), params or {})
         df.to_sql(table, conn, schema="ml", if_exists="append", index=False, chunksize=5000, method="multi")

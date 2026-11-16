@@ -28,3 +28,7 @@ powerbi/*.pbix.bak
 # OS
 .DS_Store
 requirements.txt
+
+# Power BI project: local-only files
+**/.pbi/localSettings.json
+**/.pbi/cache.abf

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Halden_Sales_Forecast"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "52025405-26f2-46d4-80e5-669a7dab9b00"
+  }
+}

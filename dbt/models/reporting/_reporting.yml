@@ -1,0 +1,36 @@
+version: 2
+
+# Views Power BI imports. Grain tests guard against duplicate rows inflating totals.
+models:
+  - name: dim_snapshot_week
+    description: As-of week slicer (weeks with deal scores).
+    columns:
+      - name: snapshot_week
+        tests: [unique, not_null]
+  - name: dim_rep
+    columns:
+      - name: owner_id
+        tests: [unique, not_null]
+  - name: dim_stage
+    columns:
+      - name: stage_id
+        tests: [unique, not_null]
+  - name: rpt_forecast_weekly
+    description: Every forecast method by week and team ('All', East, West).
+    tests:
+      - unique_combination: {columns: [snapshot_week, team]}
+  - name: rpt_forecast_accuracy
+    description: Finished quarters - each method's error by week and the first week it stayed within 10%.
+  - name: rpt_deal_weekly
+    description: Each open deal as it stood each week, with its score, change, top reason and hygiene flags.
+    tests:
+      - unique_combination: {columns: [snapshot_week, deal_id]}
+  - name: rpt_deal_factors
+    tests:
+      - unique_combination: {columns: [snapshot_week, deal_id, rank]}
+  - name: rpt_deals
+    columns:
+      - name: deal_id
+        tests: [unique, not_null]
+  - name: rpt_calibration
+    description: Out-of-sample predicted vs actual win rate by probability bucket and quarter.

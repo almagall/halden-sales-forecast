@@ -63,6 +63,7 @@ def run(inputs: Inputs) -> dict:
 
 
 def forecast_error(fc: pd.DataFrame, week: int = HEADLINE_WEEK) -> pd.DataFrame:
+    fc = fc[fc.team == "All"]
     done = fc[fc.actual.notna() & (fc.week_of_quarter == week)].copy()
     done["abs_pct_error"] = (done.expected - done.actual).abs() / done.actual
     return done.pivot_table(index="quarter", columns="method", values="abs_pct_error")
@@ -71,6 +72,7 @@ def forecast_error(fc: pd.DataFrame, week: int = HEADLINE_WEEK) -> pd.DataFrame:
 def first_warning_week(fc: pd.DataFrame) -> pd.DataFrame:
     """For quarters that missed quota: the first week each method's forecast fell below quota."""
     rows = []
+    fc = fc[fc.team == "All"]
     for q, g in fc[fc.actual.notna()].groupby("quarter"):
         if g.actual.iloc[0] >= g.quota.iloc[0]:
             continue
@@ -83,7 +85,7 @@ def first_warning_week(fc: pd.DataFrame) -> pd.DataFrame:
 
 
 def plot_error_by_week(fc: pd.DataFrame, path: Path):
-    done = fc[fc.actual.notna()].copy()
+    done = fc[fc.actual.notna() & (fc.team == "All")].copy()
     done["abs_pct_error"] = (done.expected - done.actual).abs() / done.actual
     t = done.groupby(["week_of_quarter", "method"]).abs_pct_error.mean().unstack()
     ax = t.plot(figsize=(8, 4.5), marker="o")

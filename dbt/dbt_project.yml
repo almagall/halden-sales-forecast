@@ -25,6 +25,9 @@ models:
     marts:
       +schema: marts
       +materialized: table
+    reporting:
+      +schema: reporting
+      +materialized: view   # read live by Power BI; ml.* tables change after dbt runs each week
 
 snapshots:
   halden:

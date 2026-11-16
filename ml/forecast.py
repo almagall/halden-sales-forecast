@@ -82,6 +82,7 @@ def week_forecasts(
     new_deal_expected: float,
     rates: pd.Series,
     seed: int = 0,
+    quota: float | None = None,
 ) -> dict:
     """All three forecasts for one snapshot week. week_rows = open deals at that snapshot."""
     amounts = week_rows.amount.to_numpy(float)
@@ -97,6 +98,10 @@ def week_forecasts(
             "p10": float(np.percentile(sims, 10)),
             "p50": float(np.percentile(sims, 50)),
             "p90": float(np.percentile(sims, 90)),
+            "p_hit_quota": float((sims >= quota).mean()) if quota else None,
+            # how the expected total splits: already won + open deals + deals not created yet
+            "expected_open": float(np.clip(p_this, 0, 1) @ amounts),
+            "expected_new": float(new_deal_expected),
         },
         "crm_stage_probability": {"expected": crm},
         "historical_stage_rates": {"expected": hist},
