@@ -61,6 +61,20 @@ SORT_BY = {("dim_snapshot_week", "week_label"): "snapshot_week", ("dim_stage", "
 # column display formats (e.g. week numbers shown as W1, W2 on chart axes)
 FORMATS = {("rpt_forecast_weekly", "week_of_quarter"): '"W"0'}
 
+# calculated columns added after the view's columns (DAX; computed in the model, nothing changes in the database)
+CALC_COLUMNS = {
+    "rpt_deals": [(
+        "deal_label",
+        # unique row label for tables: deal names can repeat (same company, same product), so a repeated
+        # name gets its HubSpot record ID; FILTER (not CALCULATE) avoids a circular dependency in a calc column
+        [
+            "VAR _n = 'Dimension - Deal'[deal_name]",
+            "VAR _dups = COUNTROWS ( FILTER ( 'Dimension - Deal', 'Dimension - Deal'[deal_name] = _n ) )",
+            "RETURN IF ( _dups > 1, _n & \"  ·  ID \" & 'Dimension - Deal'[deal_id], _n )",
+        ],
+    )],
+}
+
 # keys and ids: never summed
 NO_SUM = ("_id", "id", "rank", "bucket", "version", "week_of_quarter", "stage_order", "first_week_within_10")
 
@@ -87,6 +101,9 @@ def table_tmdl(view: str, name: str, cols) -> str:
         lines += [f"\t\tlineageTag: {tag(name + '/' + col)}", f"\t\tsummarizeBy: {summ}", f"\t\tsourceColumn: {col}", ""]
         if pgtype == "date":
             lines += ["\t\tannotation UnderlyingDateTimeDataType = Date", ""]
+    for cname, dax in CALC_COLUMNS.get(view, []):
+        lines += [f"\tcolumn {q(cname)} =", *[f"\t\t\t{d}" for d in dax], "\t\tdataType: string",
+                  f"\t\tlineageTag: {tag(name + '/' + cname)}", "\t\tsummarizeBy: none", ""]
     lines += [
         f"\tpartition {q(name)} = m",
         "\t\tmode: import",

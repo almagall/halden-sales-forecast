@@ -194,14 +194,35 @@ def button_slicer(page, key, x, y, w, h, table, col):
     return v
 
 
+def synced(v, group):
+    """Same selection on every page (week, team)."""
+    v["visual"]["syncGroup"] = {"groupName": group, "fieldChanges": True, "filterChanges": True}
+    return v
+
+
+def header(page):
+    """Pill row shared by every page: as-of week, quarter, team buttons."""
+    return [
+        synced(slicer(page, "week", 790, 86, 152, 44, "Dimension - Snapshot Week", "week_label", descending=True), "AsOfWeek"),
+        synced(button_slicer(page, "team", 1098, 82, 372, 52, "Dimension - Team Filter", "team_option"), "Team"),
+        card(page, "quarter", 966, 84, 112, 48, "Selected Quarter", 12, bold=True, font="Segoe UI Semibold"),
+    ]
+
+
+def kpi_cells(page, cells, money):
+    """Five KPI values + notes; cells = [(value measure, note measure, note color measure or None)]."""
+    vs = []
+    for i, (value, note, col) in enumerate(cells):
+        x = 86 + i * 349.6
+        vs.append(card(page, f"kpi{i}", x + 20, 212, 309, 62, value, 28, millions=value in money))
+        vs.append(card(page, f"kpi{i}note", x + 20, 276, 309, 48, note, 11, color_measure=col, bold=False, font="Segoe UI"))
+    return vs
+
+
 # ------------------------------------------------------------------ pages
 def forecast_page(page):
     """Forecast: will we hit the quarter? Coordinates match the background drawn by backgrounds.py."""
-    vs = []
-    # header controls (pill row)
-    vs.append(slicer(page, "week", 790, 86, 152, 44, "Dimension - Snapshot Week", "week_label", descending=True))
-    vs.append(button_slicer(page, "team", 1098, 82, 372, 52, "Dimension - Team Filter", "team_option"))
-    vs.append(card(page, "quarter", 966, 84, 112, 48, "Selected Quarter", 12, bold=True, font="Segoe UI Semibold"))
+    vs = header(page)
     vs.append(image(page, "model", 1508, 382, 300, 30, "Outlook Note SVG"))
     # KPI strip: 5 cells, 349.6 px each, starting at x=86
     cells = [
@@ -211,11 +232,7 @@ def forecast_page(page):
         ("Forecast Range Text", "Range Change Text", "Color Range Change"),
         ("Pipeline Coverage", "Coverage Change Text", "Color Coverage Change"),
     ]
-    money = {"Quarter Quota", "Won to Date", "Forecast P50"}
-    for i, (value, note, col) in enumerate(cells):
-        x = 86 + i * 349.6
-        vs.append(card(page, f"kpi{i}", x + 20, 212, 309, 62, value, 28, millions=value in money))
-        vs.append(card(page, f"kpi{i}note", x + 20, 276, 309, 48, note, 11, color_measure=col, bold=False, font="Segoe UI"))
+    vs += kpi_cells(page, cells, {"Quarter Quota", "Won to Date", "Forecast P50"})
     # forecast by week: model P50 with a shaded P10-P90 band (error band), CRM dashed, rep commit dotted,
     # quota as a labelled reference line, an "as of" marker, and the full quarter on the axis (future weeks empty)
     series = [("Trend Model P50", "Model P50", BLUE, "solid", 3), ("Trend CRM Stage-Weighted", "CRM stage-weighted", "#7C8BA1", "dashed", 2),
@@ -277,8 +294,68 @@ def forecast_page(page):
     return vs
 
 
+def deals_table(page, key, x, y, w, h):
+    """Native table (so it can drill through to Deal detail later): one row per deal to review."""
+    cols = [  # (projection, header, width)
+        # deal_label is unique per deal (a repeated deal name gets its record ID), so each row is one deal
+        (c("Dimension - Deal", "deal_label", "Deal"), 276),
+        (c("Dimension - Rep", "rep_name", "Owner"), 116),
+        (c("Dimension - Stage", "stage", "Stage"), 100),
+        (m("Review Amount", "Amount"), 86),
+        (m("Review Trend SVG", "Trend (6 wks)"), 118),
+        (m("Review Chance", "Win chance"), 84),
+        (m("Review Change", "Δ wk"), 64),
+        (m("Review Slip", "Slip"), 50),
+        (m("Review Reason", "Top reason it's low"), 180),
+    ]
+    projections = []
+    for p, _ in cols:
+        p = dict(p)
+        p.pop("active", None)  # 'active' is for chart axes; tables don't use it
+        projections.append(p)
+    qref = lambda i: projections[i]["queryRef"]
+    each = lambda q: {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": q}
+    objects = {
+        "grid": [{"properties": {"gridHorizontal": lit(True), "gridHorizontalColor": color("#E2E9F3"), "gridVertical": lit(False),
+                                 "rowPadding": lit(9), "outlineStyle": lit(0), "imageHeight": lit(24), "imageWidth": lit(110)}}],
+        "columnHeaders": [{"properties": {"fontColor": color(MUTED), "backColor": color("#FFFFFF"), "fontSize": lit(9),
+                                          "fontFamily": lit("Segoe UI Semibold"), "wordWrap": lit(False)}}],
+        "values": [{"properties": {"fontColor": color(INK), "backColorPrimary": color("#FFFFFF"), "backColorSecondary": color("#FFFFFF"),
+                                   "fontSize": lit(10.5), "fontFamily": lit("Segoe UI"), "wordWrap": lit(True)}},
+                   {"properties": {"fontFamily": lit("Segoe UI Semibold")}, "selector": {"metadata": qref(0)}},
+                   {"properties": {"fontFamily": lit("Segoe UI Semibold")}, "selector": {"metadata": qref(5)}},
+                   {"properties": {"fontColor": {"solid": {"color": {"expr": measure_ref("Color Review Chance")}}}}, "selector": each(qref(5))},
+                   {"properties": {"fontColor": {"solid": {"color": {"expr": measure_ref("Color Review Change")}}}}, "selector": each(qref(6))},
+                   {"properties": {"fontColor": {"solid": {"color": {"expr": measure_ref("Color Review Reason")}}}}, "selector": each(qref(8))}],
+        "columnFormatting": [{"properties": {"labelDisplayUnits": lit(1000), "labelPrecision": lint(0)}, "selector": {"metadata": qref(3)}}],
+        "columnWidth": [{"properties": {"value": lit(wd)}, "selector": {"metadata": qref(i)}} for i, (_, wd) in enumerate(cols)],
+        "total": [{"properties": {"totals": lit(False)}}],
+    }
+    v = visual(page, key, "tableEx", x, y, w, h, {"Values": {"projections": projections}}, objects)
+    v["visual"]["query"]["sortDefinition"] = {"sort": [{"field": measure_ref("Review Amount"), "direction": "Descending"}]}
+    return v
+
+
+def risk_page(page):
+    """Deal risk: which deals need attention? Coordinates match risk_bg() in backgrounds.py."""
+    vs = header(page)
+    cells = [
+        ("Open Pipeline This Quarter", "Risk Dated Note", None),
+        ("Risk Model Expects", "Risk Expects Note", "Color Risk Expects"),
+        ("Risk Late Low", "Risk Late Low Note", "Color Risk Late Low"),
+        ("Risk Slipped", "Risk Slipped Note", "Color Risk Slipped"),
+        ("Risk Flagged Deals", "Risk Flagged Note", "Color Risk Flagged"),
+    ]
+    vs += kpi_cells(page, cells, {"Open Pipeline This Quarter", "Risk Model Expects", "Risk Late Low", "Risk Slipped"})
+    vs.append(deals_table(page, "deals", 110, 452, 1124, 528))
+    vs.append(image(page, "stages", 1324, 466, 474, 208, "Stage Expect SVG"))
+    vs.append(image(page, "hygiene", 1324, 800, 474, 176, "Hygiene Bars SVG"))
+    return vs
+
+
 PAGES = {
     "Forecast": {"builder": forecast_page, "bg": "bg_forecast.png"},
+    "Deal risk": {"builder": risk_page, "bg": "bg_risk.png"},
 }
 
 

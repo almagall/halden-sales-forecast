@@ -33,19 +33,6 @@
           }
         }
       }
-    ],
-    "outspacePane": [
-      {
-        "properties": {
-          "expanded": {
-            "expr": {
-              "Literal": {
-                "Value": "false"
-              }
-            }
-          }
-        }
-      }
     ]
   },
   "resourcePackages": [
@@ -67,6 +54,11 @@
         {
           "name": "bg_forecast.png",
           "path": "bg_forecast.png",
+          "type": "Image"
+        },
+        {
+          "name": "bg_risk.png",
+          "path": "bg_risk.png",
           "type": "Image"
         },
         {

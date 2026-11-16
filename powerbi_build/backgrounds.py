@@ -23,6 +23,11 @@ ICONS = {
     "trend": '<path d="M3.5 16.5l5.5-5.5 4 4 7.5-7.5" fill="none" stroke-width="2.2"/><path d="M15 7.5h5.5V13" fill="none" stroke-width="2.2"/>',
     "range": '<path d="M4 12h16" fill="none" stroke-width="2.2"/><path d="M7.5 8.5L4 12l3.5 3.5M16.5 8.5L20 12l-3.5 3.5" fill="none" stroke-width="2.2"/>',
     "layers": '<path d="M12 4l8.5 4.5L12 13 3.5 8.5z" fill="none" stroke-width="2"/><path d="M3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5" fill="none" stroke-width="2"/>',
+    "calendar": '<rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke-width="2"/>',
+    "spark": '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6" fill="none" stroke-width="2"/>',
+    "alert": '<circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2"/><path d="M12 7.5v5.5" fill="none" stroke-width="2.2"/><circle cx="12" cy="16.3" r="1.2"/>',
+    "down": '<path d="M3.5 7.5l5.5 5.5 4-4 7.5 7.5" fill="none" stroke-width="2.2"/><path d="M15 16.5h5.5V11" fill="none" stroke-width="2.2"/>',
+    "flag": '<path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke-width="2"/>',
 }
 NAV = [("grid", "Forecast"), ("risk", "Deal risk"), ("funnel", "Conversion"), ("users", "Rep coaching"), ("shield", "Model trust")]
 NAV_X = [1500 + i * 64 for i in range(5)]  # icon buttons, 50 px circles
@@ -97,7 +102,19 @@ def forecast_bg():
     return body
 
 
-PAGES = {"bg_forecast.png": forecast_bg}
+def risk_bg():
+    body = frame("risk", "Deal risk", "Which deals need attention?", "Deal risk", [(680, 270), (964, 116)])
+    body += kpi_strip([("calendar", "Dated this quarter"), ("spark", "Model expects"), ("alert", "Late stage, low chance"),
+                       ("down", "Slipped this week"), ("flag", "Hygiene flags")])
+    body += panel(86, 356, 1170, 642, "Deals to review",
+                  "Late-stage deals dated this quarter in the Low band (under 36% chance) · largest first")
+    body += panel(1288, 356, 546, 642, "Dated vs expected", "This quarter, by stage",
+                  '<div class="a pt" style="left:36px;top:376px">CRM hygiene</div>'
+                  '<div class="a ps" style="left:36px;top:406px">Open deals dated this quarter with each flag</div>')
+    return body
+
+
+PAGES = {"bg_forecast.png": forecast_bg, "bg_risk.png": risk_bg}
 
 
 def render(out_dir: Path):

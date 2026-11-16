@@ -153,6 +153,14 @@ table 'Dimension - Deal'
 		summarizeBy: none
 		sourceColumn: stage_id
 
+	column deal_label =
+			VAR _n = 'Dimension - Deal'[deal_name]
+			VAR _dups = COUNTROWS ( FILTER ( 'Dimension - Deal', 'Dimension - Deal'[deal_name] = _n ) )
+			RETURN IF ( _dups > 1, _n & "  ·  ID " & 'Dimension - Deal'[deal_id], _n )
+		dataType: string
+		lineageTag: c29230f1-9b7d-53bd-bdc9-a4d7c854656d
+		summarizeBy: none
+
 	partition 'Dimension - Deal' = m
 		mode: import
 		source =

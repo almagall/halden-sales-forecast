@@ -175,31 +175,6 @@
             }
           }
         }
-      ],
-      "dropdown": [
-        {
-          "properties": {
-            "accentBarShow": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            },
-            "borderColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "ThemeDataColor": {
-                      "ColorId": 0,
-                      "Percent": 0
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
       ]
     },
     "visualContainerObjects": {
@@ -281,6 +256,11 @@
           }
         }
       ]
+    },
+    "syncGroup": {
+      "groupName": "AsOfWeek",
+      "fieldChanges": true,
+      "filterChanges": true
     },
     "drillFilterOtherVisuals": true
   }

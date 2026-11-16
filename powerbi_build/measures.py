@@ -391,6 +391,10 @@ RETURN IF ( NOT ISEMPTY ( _teams ), "data:image/svg+xml;utf8,<svg xmlns='http://
     category="ImageUrl")
 
 
+# page modules register their measures into the same table
+from . import measures_risk  # noqa: E402,F401
+
+
 def tmdl() -> str:
     def q(n):
         return f"'{n}'" if any(c in n for c in " -.'%") else n
