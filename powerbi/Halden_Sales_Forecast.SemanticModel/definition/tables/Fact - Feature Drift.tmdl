@@ -1,0 +1,53 @@
+table 'Fact - Feature Drift'
+	lineageTag: a4ad358d-6944-57c2-a759-f76679020776
+
+	column feature
+		dataType: string
+		lineageTag: 21ea2373-b030-5a51-b91a-525ad384f000
+		summarizeBy: none
+		sourceColumn: feature
+
+	column method
+		dataType: string
+		lineageTag: 9f443496-c57c-5307-bf10-e8daa74f4031
+		summarizeBy: none
+		sourceColumn: method
+
+	column score
+		dataType: double
+		lineageTag: 63f83bed-a235-5c54-92b2-604fa13a8c4d
+		summarizeBy: sum
+		sourceColumn: score
+
+	column threshold
+		dataType: double
+		lineageTag: 057f8b8e-e86a-5699-8a99-365991bcf469
+		summarizeBy: sum
+		sourceColumn: threshold
+
+	column drifted
+		dataType: boolean
+		lineageTag: 9d024cee-1b86-527f-96b6-0d8acfc21d73
+		summarizeBy: none
+		sourceColumn: drifted
+
+	column snapshot_week
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: a06bcfcc-8282-58d6-aa67-655705777d20
+		summarizeBy: none
+		sourceColumn: snapshot_week
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition 'Fact - Feature Drift' = m
+		mode: import
+		source =
+				let
+				    Source = #"Halden DB",
+				    Data = Source{[Schema = "reporting", Item = "rpt_feature_drift"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table
+

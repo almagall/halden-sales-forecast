@@ -1,0 +1,132 @@
+table 'Fact - Forecast'
+	lineageTag: 6208b75d-7e63-5c54-b9cb-31492a318d5e
+
+	column snapshot_week
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: b3baf661-83f2-57c8-98c1-c6a07e4ea020
+		summarizeBy: none
+		sourceColumn: snapshot_week
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column team
+		dataType: string
+		lineageTag: fe6231b8-36cc-5f20-a4ee-b28242636bdb
+		summarizeBy: none
+		sourceColumn: team
+
+	column quarter
+		dataType: string
+		lineageTag: de35d99a-5e89-57cd-90c6-19a2e978a845
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column week_of_quarter
+		dataType: int64
+		formatString: "W"0
+		lineageTag: a20cef76-23f4-5093-9718-39e2587af74e
+		summarizeBy: none
+		sourceColumn: week_of_quarter
+
+	column quota
+		dataType: double
+		lineageTag: 3e676cf4-849d-5a16-a014-16bdff17949c
+		summarizeBy: sum
+		sourceColumn: quota
+
+	column won_to_date
+		dataType: double
+		lineageTag: cf810c5e-ba7a-5ac6-87f4-3aa5de3b8c76
+		summarizeBy: sum
+		sourceColumn: won_to_date
+
+	column actual
+		dataType: double
+		lineageTag: d943f6f8-2b84-5285-8f2a-887cc6188f8e
+		summarizeBy: sum
+		sourceColumn: actual
+
+	column source
+		dataType: string
+		lineageTag: 9ab187c3-6ba6-50ac-b9ee-a0a589e03a12
+		summarizeBy: none
+		sourceColumn: source
+
+	column model_version
+		dataType: string
+		lineageTag: c41888ee-04eb-54a0-8dc0-2bb2296a1ab5
+		summarizeBy: none
+		sourceColumn: model_version
+
+	column model_expected
+		dataType: double
+		lineageTag: 274b66d7-771b-5177-9c9c-6161f95ade83
+		summarizeBy: sum
+		sourceColumn: model_expected
+
+	column model_p10
+		dataType: double
+		lineageTag: 800b05ee-c2f1-52d9-b347-198c1504c55b
+		summarizeBy: sum
+		sourceColumn: model_p10
+
+	column model_p50
+		dataType: double
+		lineageTag: 9a5cbef8-88ea-5785-adbf-63729fa58d1b
+		summarizeBy: sum
+		sourceColumn: model_p50
+
+	column model_p90
+		dataType: double
+		lineageTag: 203198dd-7cf1-5a8f-86d8-66716e450397
+		summarizeBy: sum
+		sourceColumn: model_p90
+
+	column p_hit_quota
+		dataType: double
+		lineageTag: e9660836-e0e3-53a0-97a8-8c650a88ef37
+		summarizeBy: sum
+		sourceColumn: p_hit_quota
+
+	column expected_open
+		dataType: double
+		lineageTag: f9d0ec46-8ffd-5eb7-927e-1c97d83abcb6
+		summarizeBy: sum
+		sourceColumn: expected_open
+
+	column expected_new
+		dataType: double
+		lineageTag: d763e696-929d-5672-ab36-25c260fd67a0
+		summarizeBy: sum
+		sourceColumn: expected_new
+
+	column crm_expected
+		dataType: double
+		lineageTag: 6c552b8b-42de-5609-b109-7d8a2ce377dc
+		summarizeBy: sum
+		sourceColumn: crm_expected
+
+	column historical_expected
+		dataType: double
+		lineageTag: dbfa94b9-64a3-5c2f-9a20-b9612fedf8e2
+		summarizeBy: sum
+		sourceColumn: historical_expected
+
+	column rep_commit
+		dataType: double
+		lineageTag: d21e3b1d-b173-5857-af54-99b53064ac29
+		summarizeBy: sum
+		sourceColumn: rep_commit
+
+	partition 'Fact - Forecast' = m
+		mode: import
+		source =
+				let
+				    Source = #"Halden DB",
+				    Data = Source{[Schema = "reporting", Item = "rpt_forecast_weekly"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table
+

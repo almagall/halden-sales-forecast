@@ -1,0 +1,79 @@
+table 'Fact - Rep Commits'
+	lineageTag: a889646d-1e71-57cf-a081-990a34a31c18
+
+	column owner_id
+		dataType: int64
+		formatString: 0
+		lineageTag: da12ed39-25cf-542b-9afe-12b3536c16d2
+		summarizeBy: none
+		sourceColumn: owner_id
+
+	column team
+		dataType: string
+		lineageTag: 7f126fb8-1d26-52a9-8ccc-e15634fb36d2
+		summarizeBy: none
+		sourceColumn: team
+
+	column quarter
+		dataType: string
+		lineageTag: 7f3ee6b6-c825-52ea-afef-57d0786bb5df
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column week_of
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 40d9fde3-5266-554e-87ea-fa005f70dc73
+		summarizeBy: none
+		sourceColumn: week_of
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column week_of_quarter
+		dataType: int64
+		formatString: 0
+		lineageTag: a51e9888-d3ff-51bc-8405-bcadda32b080
+		summarizeBy: none
+		sourceColumn: week_of_quarter
+
+	column commit_amount
+		dataType: double
+		lineageTag: 8adef34b-bc9f-5537-8055-e920bf5b7b9f
+		summarizeBy: sum
+		sourceColumn: commit_amount
+
+	column best_case_amount
+		dataType: double
+		lineageTag: fe3717e3-aea6-54ec-86c6-9aeca21fd6ea
+		summarizeBy: sum
+		sourceColumn: best_case_amount
+
+	column quota_amount
+		dataType: double
+		lineageTag: 371b4d38-e156-552e-acea-bfd3154fba37
+		summarizeBy: sum
+		sourceColumn: quota_amount
+
+	column is_complete
+		dataType: boolean
+		lineageTag: 98d3d540-d7b1-52e4-ac96-5f7260a233bc
+		summarizeBy: none
+		sourceColumn: is_complete
+
+	column final_won
+		dataType: double
+		lineageTag: fd1b6079-8a98-5048-967b-cfe8fdb357a3
+		summarizeBy: sum
+		sourceColumn: final_won
+
+	partition 'Fact - Rep Commits' = m
+		mode: import
+		source =
+				let
+				    Source = #"Halden DB",
+				    Data = Source{[Schema = "reporting", Item = "rpt_rep_commits"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,772 @@
+table _Measures
+	lineageTag: 2753d293-87ce-566e-a45d-b58af606aa68
+
+	measure 'Selected Week' =
+			VAR _picked = SELECTEDVALUE ( 'Dimension - Snapshot Week'[snapshot_week] )
+			RETURN
+			    COALESCE ( _picked, CALCULATE ( MAX ( 'Dimension - Snapshot Week'[snapshot_week] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ) ) )
+		formatString: mmm d, yyyy
+		displayFolder: Context
+		lineageTag: 64b10a0f-abbd-596a-a0fd-45b35b1461b2
+
+	measure 'Selected Quarter' =
+			VAR _week = [Selected Week]
+			RETURN CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+		formatString: General
+		displayFolder: Context
+		lineageTag: 7b2276ad-cd99-5864-9b42-3f0415249c38
+
+	measure 'Selected Week of Quarter' =
+			VAR _week = [Selected Week]
+			RETURN CALCULATE ( MAX ( 'Dimension - Snapshot Week'[week_of_quarter] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+		formatString: 0
+		displayFolder: Context
+		lineageTag: 86523449-30c0-5f74-abc6-735c6ff223e8
+
+	measure 'Weeks in Quarter' =
+			VAR _week = [Selected Week]
+			VAR _start = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _end = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_end] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _firstMonday = _start + MOD ( 8 - WEEKDAY ( _start, 2 ), 7 )
+			RETURN INT ( ( _end - _firstMonday ) / 7 ) + 1
+		formatString: 0
+		displayFolder: Context
+		lineageTag: 6336ed0f-a114-5cd7-809b-4960d9bae39d
+
+	measure 'Selected Team' =
+			VAR _opt = SELECTEDVALUE ( 'Dimension - Team Filter'[team_option], "All teams" )
+			RETURN IF ( _opt = "All teams", "All", _opt )
+		formatString: General
+		displayFolder: Context
+		lineageTag: e81d4aa3-1e40-561a-92bf-c31818dcff14
+
+	measure 'As Of Label' = "Week of " & FORMAT ( [Selected Week], "mmm d, yyyy" )
+		formatString: General
+		displayFolder: Context
+		lineageTag: f53bdc80-d441-5e31-9a7b-e0d2771e3365
+
+	measure 'Quarter Label' = [Selected Quarter] & "  ·  week " & [Selected Week of Quarter] & " of " & [Weeks in Quarter]
+		formatString: General
+		displayFolder: Context
+		lineageTag: 619385f9-0eb5-59af-877f-9c50edff254e
+
+	measure 'Model Version Label' =
+			VAR _week = [Selected Week]
+			VAR _v = CALCULATE ( MAX ( 'Fact - Forecast'[model_version] ), REMOVEFILTERS ( 'Fact - Forecast' ), 'Fact - Forecast'[snapshot_week] = _week, 'Fact - Forecast'[team] = "All" )
+			VAR _src = CALCULATE ( MAX ( 'Fact - Forecast'[source] ), REMOVEFILTERS ( 'Fact - Forecast' ), 'Fact - Forecast'[snapshot_week] = _week, 'Fact - Forecast'[team] = "All" )
+			RETURN IF ( _src = "backtest", "Out-of-sample backtest score", "Model " & _v )
+		formatString: General
+		displayFolder: Context
+		lineageTag: 7a9c3c3f-ff45-558b-92d7-f8ee43961626
+
+	measure 'Quarter Quota' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[quota] ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 075bfbda-5bf1-5171-bae5-42f3bfc3a8f6
+
+	measure 'Won to Date' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[won_to_date] ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 637389e1-b77b-5224-9e05-7838047a29e4
+
+	measure 'Forecast P50' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[model_p50] ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 34f41b4c-3afd-5f6f-a5bf-fdddb8381678
+
+	measure 'Forecast P10' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[model_p10] ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 87a85f41-81ab-5501-a6dd-9f03449a3dea
+
+	measure 'Forecast P90' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[model_p90] ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 2660137a-8684-5754-a8dc-10c02e4e6818
+
+	measure 'Chance to Hit Quota' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[p_hit_quota] ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: 0%
+		displayFolder: Forecast
+		lineageTag: 191fae42-1d7b-5dd4-92ce-5a12baf0abaf
+
+	measure 'Expected from Open Deals' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[expected_open] ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 465cff6e-c9e4-5b23-accb-b1a22a5f38db
+
+	measure 'Expected from New Deals' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[expected_new] ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 97a749a9-d362-5eff-b5de-f3986d842f00
+
+	measure 'CRM Stage-Weighted Forecast' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[crm_expected] ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: e4db39da-4ddc-54ac-99e5-5c6dc5a2c945
+
+	measure 'Rep Commit' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[rep_commit] ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 9b97832d-d888-5691-a297-a565f3105f59
+
+	measure 'Forecast P50 Last Week' =
+			VAR _week = [Selected Week] - 7
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[model_p50] ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 94fbeea5-5fca-5fda-bc49-69c8d971cacc
+
+	measure 'Forecast P10 Last Week' =
+			VAR _week = [Selected Week] - 7
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[model_p10] ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 742a1466-11aa-5ff5-9e57-d01913a2a28b
+
+	measure 'Forecast P90 Last Week' =
+			VAR _week = [Selected Week] - 7
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[model_p90] ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 6d4bac1d-9ab8-5323-9424-ac5923043d8d
+
+	measure 'Quota Last Week' =
+			VAR _week = [Selected Week] - 7
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[quota] ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 7242c7ff-83a4-5fd0-a978-321e7440d236
+
+	measure 'Won to Date Last Week' =
+			VAR _week = [Selected Week] - 7
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[won_to_date] ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 83e043fc-76d2-5125-a2f0-09388987bcf0
+
+	measure 'Gap to Quota' = [Forecast P50] - [Quarter Quota]
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 6850c38f-d984-5acd-b887-5fd36d6f0a63
+
+	measure 'Forecast % of Quota' = DIVIDE ( [Forecast P50], [Quarter Quota] )
+		formatString: 0%
+		displayFolder: Forecast
+		lineageTag: 395f3059-8888-57a7-97de-d2ca1180a1ae
+
+	measure 'Pace Target to Date' = [Quarter Quota] * DIVIDE ( [Selected Week of Quarter] - 1, [Weeks in Quarter] )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: dd2e6920-5bbf-527b-bd51-91b9e0fb08ba
+
+	measure 'Won vs Pace' = [Won to Date] - [Pace Target to Date]
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 0fecf5c9-cbf8-5fb9-9987-3a1651a993b4
+
+	measure 'Open Pipeline This Quarter' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        SUM ( 'Fact - Deal Week'[amount] ),
+			        'Fact - Deal Week'[snapshot_week] = _week,
+			        'Fact - Deal Week'[closes_this_quarter] = TRUE (),
+			        KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Team'[team] ), _team = "All" || 'Dimension - Team'[team] = _team ) )
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: dfe8164b-b73c-5461-bd3c-f8f79e8ce062
+
+	measure 'Open Pipeline This Quarter Last Week' =
+			VAR _week = [Selected Week] - 7
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        SUM ( 'Fact - Deal Week'[amount] ),
+			        'Fact - Deal Week'[snapshot_week] = _week,
+			        'Fact - Deal Week'[closes_this_quarter] = TRUE (),
+			        KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Team'[team] ), _team = "All" || 'Dimension - Team'[team] = _team ) )
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast
+		lineageTag: 4d386c95-6ace-5cde-8964-9ae0dba436be
+
+	measure 'Pipeline Coverage' = DIVIDE ( [Open Pipeline This Quarter], [Quarter Quota] - [Won to Date] )
+		formatString: 0.0"×"
+		displayFolder: Forecast
+		lineageTag: 96bebbb3-be76-5a38-95b2-6bfd828d2cb8
+
+	measure 'Pipeline Coverage Last Week' = DIVIDE ( [Open Pipeline This Quarter Last Week], [Quota Last Week] - [Won to Date Last Week] )
+		formatString: 0.0"×"
+		displayFolder: Forecast
+		lineageTag: 6aa5df15-57a7-5587-8f5a-2d2317c75700
+
+	measure 'Trend Model P50' =
+			VAR _week = [Selected Week]
+			VAR _quarter = [Selected Quarter]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[model_p50] ),
+			        'Fact - Forecast'[quarter] = _quarter,
+			        'Fact - Forecast'[team] = _team,
+			        'Fact - Forecast'[snapshot_week] <= _week
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast trend
+		lineageTag: 041eadd3-7d64-5fea-b311-0e5fb04414b5
+
+	measure 'Trend Rep Commit' =
+			VAR _week = [Selected Week]
+			VAR _quarter = [Selected Quarter]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[rep_commit] ),
+			        'Fact - Forecast'[quarter] = _quarter,
+			        'Fact - Forecast'[team] = _team,
+			        'Fact - Forecast'[snapshot_week] <= _week
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast trend
+		lineageTag: b428bef3-7d05-54b0-a96b-e68bd531eb24
+
+	measure 'Trend CRM Stage-Weighted' =
+			VAR _week = [Selected Week]
+			VAR _quarter = [Selected Quarter]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[crm_expected] ),
+			        'Fact - Forecast'[quarter] = _quarter,
+			        'Fact - Forecast'[team] = _team,
+			        'Fact - Forecast'[snapshot_week] <= _week
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast trend
+		lineageTag: cdcb2f4a-af0e-5116-a5af-071f764f422d
+
+	measure 'Trend P10' =
+			VAR _week = [Selected Week]
+			VAR _quarter = [Selected Quarter]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[model_p10] ),
+			        'Fact - Forecast'[quarter] = _quarter,
+			        'Fact - Forecast'[team] = _team,
+			        'Fact - Forecast'[snapshot_week] <= _week
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast trend
+		lineageTag: edd3b7b7-aee1-5e0a-a325-d07ea4428a69
+
+	measure 'Trend P90' =
+			VAR _week = [Selected Week]
+			VAR _quarter = [Selected Quarter]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[model_p90] ),
+			        'Fact - Forecast'[quarter] = _quarter,
+			        'Fact - Forecast'[team] = _team,
+			        'Fact - Forecast'[snapshot_week] <= _week
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast trend
+		lineageTag: 113e1949-e877-54d5-9d22-c224c70c8380
+
+	measure 'Trend Quota' =
+			VAR _week = [Selected Week]
+			VAR _quarter = [Selected Quarter]
+			VAR _team = [Selected Team]
+			RETURN
+			    CALCULATE (
+			        MAX ( 'Fact - Forecast'[quota] ),
+			        'Fact - Forecast'[quarter] = _quarter,
+			        'Fact - Forecast'[team] = _team
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast trend
+		lineageTag: 39c73c1a-d3c3-5fff-91a0-0a7ab9ce3d1f
+
+	measure 'Trend Actual' =
+			VAR _week = [Selected Week]
+			VAR _quarter = [Selected Quarter]
+			VAR _team = [Selected Team]
+			VAR _quarterEnd = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_end] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			RETURN
+			    -- the final result only exists once the quarter is over (never shown while replaying a week inside it)
+			    IF (
+			        _quarterEnd < _week,
+			        CALCULATE ( MAX ( 'Fact - Forecast'[actual] ), 'Fact - Forecast'[quarter] = _quarter, 'Fact - Forecast'[team] = _team )
+			    )
+		formatString: \$#,0
+		displayFolder: Forecast trend
+		lineageTag: 0e2d1804-fb3a-5f51-91f9-bcfd2acc20e5
+
+	measure 'Trend P50 Latest' =
+			-- one point at the selected week: carries the end-of-line marker and label
+			VAR _w = SELECTEDVALUE ( 'Fact - Forecast'[week_of_quarter] )
+			RETURN IF ( _w = [Selected Week of Quarter], [Trend Model P50] )
+		formatString: \$#,0
+		displayFolder: Forecast trend
+		lineageTag: 247c8a08-25a6-5a69-8825-3e7cc741ec8e
+
+	measure 'Trend Axis Min' =
+			-- y-axis range from the weeks shown so far (never from later weeks)
+			VAR _week = [Selected Week]
+			VAR _quarter = [Selected Quarter]
+			VAR _team = [Selected Team]
+			VAR _v =
+			    CALCULATE (
+			        MINX ( 'Fact - Forecast', MIN ( MIN ( 'Fact - Forecast'[model_p10], COALESCE ( 'Fact - Forecast'[crm_expected], 'Fact - Forecast'[model_p10] ) ), MIN ( COALESCE ( 'Fact - Forecast'[rep_commit], 'Fact - Forecast'[model_p10] ), 'Fact - Forecast'[quota] ) ) ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[quarter] = _quarter,
+			        'Fact - Forecast'[team] = _team,
+			        'Fact - Forecast'[snapshot_week] <= _week
+			    )
+			RETURN FLOOR ( _v - 250000, 1000000 )
+		formatString: \$#,0
+		displayFolder: Forecast trend
+		lineageTag: 049c23c8-edce-53bd-96f5-35f78cae650b
+
+	measure 'Trend Axis Max' =
+			-- y-axis range from the weeks shown so far (never from later weeks)
+			VAR _week = [Selected Week]
+			VAR _quarter = [Selected Quarter]
+			VAR _team = [Selected Team]
+			VAR _v =
+			    CALCULATE (
+			        MAXX ( 'Fact - Forecast', MAX ( MAX ( 'Fact - Forecast'[model_p90], COALESCE ( 'Fact - Forecast'[crm_expected], 'Fact - Forecast'[model_p90] ) ), MAX ( COALESCE ( 'Fact - Forecast'[rep_commit], 'Fact - Forecast'[model_p90] ), 'Fact - Forecast'[quota] ) ) ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[quarter] = _quarter,
+			        'Fact - Forecast'[team] = _team,
+			        'Fact - Forecast'[snapshot_week] <= _week
+			    )
+			RETURN CEILING ( _v + 250000, 1000000 )
+		formatString: \$#,0
+		displayFolder: Forecast trend
+		lineageTag: eabd97a2-74d9-5463-af67-6067cde9d4a9
+
+	measure 'Quota Note' =
+			VAR _quarter = [Selected Quarter]
+			VAR _team = [Selected Team]
+			VAR _reps = CALCULATE ( DISTINCTCOUNT ( 'Fact - Rep Quarter'[owner_id] ), 'Fact - Rep Quarter'[quarter] = _quarter, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Team'[team] ), _team = "All" || 'Dimension - Team'[team] = _team ) ) )
+			RETURN _quarter & "  ·  " & _reps & " reps"
+		formatString: General
+		displayFolder: Text
+		lineageTag: 7f00c970-ee1f-5d6a-9329-733545309fa8
+
+	measure 'Won vs Pace Text' =
+			VAR _v = [Won vs Pace]
+			RETURN IF ( _v < 0, "▼ ", "▲ " ) & FORMAT ( ABS ( _v ) / 1000000, "$#,0.00" ) & "M" & IF ( _v < 0, " behind pace", " ahead of pace" )
+		formatString: General
+		displayFolder: Text
+		lineageTag: bae874ed-1092-5b38-b885-a9a917131213
+
+	measure 'Forecast vs Quota Text' =
+			VAR _v = [Forecast % of Quota] - 1
+			RETURN IF ( _v < 0, "▼ ", "▲ " ) & FORMAT ( ABS ( _v ), "0.0%" ) & IF ( _v < 0, " below quota", " above quota" )
+		formatString: General
+		displayFolder: Text
+		lineageTag: e86508b0-80de-5efb-b457-e371f91aa76e
+
+	measure 'Forecast Range Text' = FORMAT ( [Forecast P10] / 1000000, "$0.0" ) & " – " & FORMAT ( [Forecast P90] / 1000000, "$0.0" ) & "M"
+		formatString: General
+		displayFolder: Text
+		lineageTag: 7a3a556d-387b-5a9d-8d97-68734d7c8995
+
+	measure 'Range Change Text' =
+			VAR _now = [Forecast P90] - [Forecast P10]
+			VAR _before = [Forecast P90 Last Week] - [Forecast P10 Last Week]
+			VAR _d = _now - _before
+			RETURN
+			    IF (
+			        ISBLANK ( _before ), "First week of history",
+			        IF ( _d <= 0, "▼ narrower by ", "▲ wider by " ) & FORMAT ( ABS ( _d ) / 1000000, "$0.00" ) & "M vs last wk"
+			    )
+		formatString: General
+		displayFolder: Text
+		lineageTag: fb3f7ad6-c0ef-5b6f-9a20-67807be1a7f2
+
+	measure 'Coverage Change Text' =
+			VAR _d = [Pipeline Coverage] - [Pipeline Coverage Last Week]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( [Pipeline Coverage Last Week] ), "First week of history",
+			        ROUND ( _d, 1 ) = 0, "– flat vs last wk",
+			        IF ( _d < 0, "▼ ", "▲ " ) & FORMAT ( ABS ( _d ), "0.0" ) & "× vs last wk"
+			    )
+		formatString: General
+		displayFolder: Text
+		lineageTag: 639d0623-293e-54f6-816d-8de1c848cc20
+
+	measure 'Gap to Quota Text' =
+			VAR _v = [Gap to Quota]
+			RETURN IF ( _v < 0, "−", "+" ) & FORMAT ( ABS ( _v ) / 1000000, "$#,0.00" ) & "M"
+		formatString: General
+		displayFolder: Text
+		lineageTag: 1937cc02-4a3c-5d58-8cb8-73a9e732b31f
+
+	measure 'Color Won vs Pace' = IF ( [Won vs Pace] < 0, "#E8607A", "#1FB394" )
+		formatString: General
+		displayFolder: Colors
+		lineageTag: 39fc32e8-d1e7-5dde-b3dd-b3178cd7a0ed
+
+	measure 'Color Forecast vs Quota' = IF ( [Forecast % of Quota] < 1, "#E8607A", "#1FB394" )
+		formatString: General
+		displayFolder: Colors
+		lineageTag: e8e6f596-0bce-5867-9a74-8f19887e1ec5
+
+	measure 'Color Range Change' =
+			VAR _d = ( [Forecast P90] - [Forecast P10] ) - ( [Forecast P90 Last Week] - [Forecast P10 Last Week] )
+			RETURN IF ( _d <= 0, "#1FB394", "#E8607A" )
+		formatString: General
+		displayFolder: Colors
+		lineageTag: 2bcd9035-82d2-5d42-bc23-1f5cd14c8df3
+
+	measure 'Color Coverage Change' =
+			VAR _d = [Pipeline Coverage] - [Pipeline Coverage Last Week]
+			RETURN SWITCH ( TRUE (), ISBLANK ( [Pipeline Coverage Last Week] ) || ROUND ( _d, 1 ) = 0, "#6B7A92", _d < 0, "#E8607A", "#1FB394" )
+		formatString: General
+		displayFolder: Colors
+		lineageTag: 810b544a-aeea-5d46-b03b-9021d1cb577d
+
+	measure 'Chance Ring SVG' =
+			-- 48 ticks drawn as ONE dashed circle (pathLength 480: 4 on, 6 off), so spacing is exact at any size;
+			-- the blue circle repeats the dash pattern only for the share of ticks earned
+			VAR _p = [Chance to Hit Quota]
+			VAR _k = IF ( ISBLANK ( _p ), 0, ROUND ( _p * 48, 0 ) )
+			VAR _blue = REPT ( "4 6 ", _k ) & "0 480"
+			VAR _ring = "<circle cx='100' cy='100' r='80' fill='none' stroke-width='18' pathLength='480' transform='rotate(-91.5 100 100)' "
+			VAR _big = IF ( ISBLANK ( _p ), "–", FORMAT ( _p, "0%" ) )
+			VAR _cap = IF ( ISBLANK ( _p ), "not scored this week", "chance to hit quota" )
+			RETURN
+			    -- a week without a score shows an empty dial instead of disappearing
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'>"
+			        & _ring & "stroke='rgb(210,222,239)' stroke-dasharray='4 6'/>"
+			        & _ring & "stroke='rgb(47,127,234)' stroke-dasharray='" & _blue & "'/>"
+			        & "<text x='100' y='108' text-anchor='middle' font-family='Segoe UI' font-weight='300' font-size='44' fill='rgb(21,35,59)'>"
+			        & _big & "</text>"
+			        & "<text x='100' y='132' text-anchor='middle' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>" & _cap & "</text></svg>"
+		formatString: General
+		displayFolder: Visuals
+		lineageTag: b2f0f167-318c-59ee-b214-676d39ca15f3
+		dataCategory: ImageUrl
+
+	measure 'Quarter Stepper SVG' =
+			VAR _current = [Selected Week of Quarter]
+			VAR _total = [Weeks in Quarter]
+			VAR _w = 480
+			VAR _dots =
+			    CONCATENATEX (
+			        GENERATESERIES ( 1, _total ),
+			        VAR _cx = 14 + ( _w - 28 ) * ( [Value] - 1 ) / ( _total - 1 )
+			        RETURN
+			            SWITCH (
+			                TRUE (),
+			                [Value] < _current, "<circle cx='" & FORMAT ( _cx, "0.0" ) & "' cy='22' r='7' fill='rgb(47,127,234)'/>",
+			                [Value] = _current,
+			                    "<circle cx='" & FORMAT ( _cx, "0.0" ) & "' cy='22' r='13' fill='rgb(47,127,234)' fill-opacity='0.2'/>"
+			                        & "<circle cx='" & FORMAT ( _cx, "0.0" ) & "' cy='22' r='9' fill='rgb(47,127,234)'/>",
+			                "<circle cx='" & FORMAT ( _cx, "0.0" ) & "' cy='22' r='7' fill='white' stroke='rgb(226,233,243)' stroke-width='2'/>"
+			            ),
+			        "",
+			        [Value], ASC
+			    )
+			VAR _xNow = 14 + ( _w - 28 ) * ( _current - 1 ) / ( _total - 1 )
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 60'>"
+			        & "<line x1='14' x2='466' y1='22' y2='22' stroke='rgb(226,233,243)' stroke-width='3'/>"
+			        & "<line x1='14' x2='" & FORMAT ( _xNow, "0.0" ) & "' y1='22' y2='22' stroke='rgb(47,127,234)' stroke-width='3'/>"
+			        & _dots
+			        & "<text x='14' y='54' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)' text-anchor='start'>W1</text>"
+			        & "<text x='" & FORMAT ( _xNow, "0.0" ) & "' y='54' font-family='Segoe UI' font-size='12' fill='rgb(21,35,59)' text-anchor='middle'>W" & _current & "</text>"
+			        & "<text x='466' y='54' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)' text-anchor='end'>W" & _total & "</text></svg>"
+		formatString: General
+		displayFolder: Visuals
+		lineageTag: 98edc315-984e-5eeb-81ad-d35630d4b4e7
+		dataCategory: ImageUrl
+
+	measure 'Team Dots SVG' =
+			VAR _p = [Forecast % of Quota]
+			VAR _n = 12
+			VAR _filled = ROUND ( MIN ( _p, 1 ) * _n, 0 )
+			VAR _color = IF ( _p >= 1, "rgb(31,179,148)", "rgb(47,127,234)" )
+			VAR _dots =
+			    CONCATENATEX (
+			        GENERATESERIES ( 1, _n ),
+			        "<ellipse cx='" & ( 10 + ( [Value] - 1 ) * 24 ) & "' cy='10' rx='9' ry='7' "
+			            & IF ( [Value] <= _filled, "fill='" & _color & "'", "fill='none' stroke='" & _color & "' stroke-width='1.6'" ) & "/>",
+			        "",
+			        [Value], ASC
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( _p ), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 290 20'>" & _dots & "</svg>" )
+		formatString: General
+		displayFolder: Visuals
+		lineageTag: 7c1d28e4-bce1-518f-8830-95e52073800e
+		dataCategory: ImageUrl
+
+	measure 'Outlook Note SVG' =
+			VAR _txt = "as of week " & [Selected Week of Quarter] & "  ·  " & [Model Version Label]
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 30'>"
+			        & "<text x='298' y='20' text-anchor='end' font-family='Segoe UI' font-style='italic' font-size='13' fill='rgb(107,122,146)'>"
+			        & _txt & "</text></svg>"
+		formatString: General
+		displayFolder: Visuals
+		lineageTag: 113aed86-d943-50d9-8150-09d5ce28ebe9
+		dataCategory: ImageUrl
+
+	measure 'Range Ladder SVG' =
+			VAR _rows = { ( "P90", [Forecast P90], 0 ), ( "P50", [Forecast P50], 1 ), ( "P10", [Forecast P10], 2 ) }
+			VAR _body =
+			    CONCATENATEX (
+			        _rows,
+			        VAR _y = 26 + 46 * [Value3]
+			        VAR _mid = [Value1] = "P50"
+			        RETURN
+			            "<circle cx='12' cy='" & _y & "' r='" & IF ( _mid, "7", "5" ) & "' fill='" & IF ( _mid, "rgb(47,127,234)", "rgb(56,189,248)" ) & "'/>"
+			                & "<text x='34' y='" & ( _y + 5 ) & "' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>" & [Value1] & "</text>"
+			                & "<text x='246' y='" & ( _y + 7 ) & "' text-anchor='end' font-family='Segoe UI' font-size='" & IF ( _mid, "22", "17" )
+			                & "' font-weight='" & IF ( _mid, "600", "400" ) & "' fill='rgb(21,35,59)'>" & FORMAT ( [Value2] / 1000000, "$#,0.00" ) & "M</text>",
+			        "",
+			        [Value3], ASC
+			    )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( [Forecast P50] ),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 250 150'>"
+			            & "<line x1='12' x2='12' y1='26' y2='118' stroke='rgb(226,233,243)' stroke-width='3'/>" & _body & "</svg>"
+			    )
+		formatString: General
+		displayFolder: Visuals
+		lineageTag: 6b2c66fa-ec12-56df-8e4a-761e95746146
+		dataCategory: ImageUrl
+
+	measure 'Team Bars SVG' =
+			VAR _week = [Selected Week]
+			VAR _sel = [Selected Team]
+			VAR _teams =
+			    CALCULATETABLE (
+			        ADDCOLUMNS (
+			            SUMMARIZE ( 'Fact - Forecast', 'Fact - Forecast'[team] ),
+			            "@p", DIVIDE ( CALCULATE ( MAX ( 'Fact - Forecast'[model_p50] ) ), CALCULATE ( MAX ( 'Fact - Forecast'[quota] ) ) )
+			        ),
+			        REMOVEFILTERS ( 'Fact - Forecast' ),
+			        'Fact - Forecast'[snapshot_week] = _week,
+			        'Fact - Forecast'[team] <> "All"
+			    )
+			VAR _body =
+			    CONCATENATEX (
+			        _teams,
+			        VAR _t = 'Fact - Forecast'[team]
+			        VAR _i = COUNTROWS ( FILTER ( _teams, 'Fact - Forecast'[team] < _t ) )
+			        VAR _y = 20 + 42 * _i
+			        VAR _p = [@p]
+			        VAR _filled = ROUND ( MIN ( _p, 1 ) * 12, 0 )
+			        VAR _color = IF ( _p >= 1, "rgb(31,179,148)", "rgb(47,127,234)" )
+			        VAR _dots =
+			            CONCATENATEX (
+			                GENERATESERIES ( 1, 12 ),
+			                "<ellipse cx='" & ( 92 + ( [Value] - 1 ) * 24 ) & "' cy='" & _y & "' rx='9' ry='7' "
+			                    & IF ( [Value] <= _filled, "fill='" & _color & "'", "fill='none' stroke='" & _color & "' stroke-width='1.6'" ) & "/>",
+			                "",
+			                [Value], ASC
+			            )
+			        RETURN
+			            "<g opacity='" & IF ( _sel = "All" || _sel = _t, "1", "0.35" ) & "'>"
+			                & "<text x='0' y='" & ( _y + 5 ) & "' font-family='Segoe UI' font-size='14' fill='rgb(21,35,59)'>" & _t & "</text>" & _dots
+			                & "<text x='486' y='" & ( _y + 5 ) & "' text-anchor='end' font-family='Segoe UI' font-size='14' font-weight='600' fill='rgb(21,35,59)'>"
+			                & FORMAT ( _p, "0%" ) & "</text></g>",
+			        "",
+			        'Fact - Forecast'[team], ASC
+			    )
+			RETURN IF ( NOT ISEMPTY ( _teams ), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 486 100'>" & _body & "</svg>" )
+		formatString: General
+		displayFolder: Visuals
+		lineageTag: f1dd5b8b-2e9b-53bc-8896-d55cf1119972
+		dataCategory: ImageUrl
+
+	measure 'Forecast Mix SVG' =
+			-- where the expected total comes from: already won + open deals + deals not created yet.
+			-- Layered rounded bars give rounded outer ends with square joins between segments.
+			VAR _won = [Won to Date]
+			VAR _open = [Expected from Open Deals]
+			VAR _new = [Expected from New Deals]
+			VAR _tot = _won + _open + _new
+			VAR _x1 = 486 * DIVIDE ( _won, _tot )
+			VAR _x2 = 486 * DIVIDE ( _won + _open, _tot )
+			VAR _s1 = FORMAT ( _x1, "0.0" )
+			VAR _s2 = FORMAT ( _x2, "0.0" )
+			VAR _mid = FORMAT ( MIN ( MAX ( ( _x1 + _x2 ) / 2, 150 ), 336 ), "0.0" )
+			RETURN
+			    IF (
+			        _tot > 0 && NOT ISBLANK ( _open ),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 486 80'>"
+			            & "<rect x='0' y='14' width='486' height='22' rx='11' fill='rgb(185,198,216)'/>"
+			            & "<rect x='0' y='14' width='" & _s2 & "' height='22' rx='11' fill='rgb(56,189,248)'/>"
+			            & "<rect x='" & FORMAT ( MAX ( _x2 - 11, 0 ), "0.0" ) & "' y='14' width='11' height='22' fill='rgb(56,189,248)'/>"
+			            & "<rect x='0' y='14' width='" & _s1 & "' height='22' rx='11' fill='rgb(47,127,234)'/>"
+			            & "<rect x='" & FORMAT ( MAX ( _x1 - 11, 0 ), "0.0" ) & "' y='14' width='11' height='22' fill='rgb(47,127,234)'/>"
+			            & "<rect x='" & FORMAT ( _x1 - 1.5, "0.0" ) & "' y='12' width='3' height='26' fill='white'/>"
+			            & "<rect x='" & FORMAT ( _x2 - 1.5, "0.0" ) & "' y='12' width='3' height='26' fill='white'/>"
+			            & "<text x='" & "0" & "' y='64' text-anchor='start' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>Won "
+			            & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _won / 1000000, "$#,0.00" ) & "M</tspan></text>"
+			            & "<text x='" & _mid & "' y='64' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>Open "
+			            & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _open / 1000000, "$#,0.00" ) & "M</tspan></text>"
+			            & "<text x='" & "486" & "' y='64' text-anchor='end' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>New "
+			            & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _new / 1000000, "$#,0.00" ) & "M</tspan></text>"
+			            & "</svg>"
+			    )
+		formatString: General
+		displayFolder: Visuals
+		lineageTag: 53473a80-6c24-5010-8e94-767ed1cfed57
+		dataCategory: ImageUrl
+
+	column Column1
+		dataType: string
+		isHidden
+		lineageTag: 25b00217-e35e-5eb7-8841-d416103a6d23
+		summarizeBy: none
+		sourceColumn: Column1
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table ( type table [ Column1 = text ], {} )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

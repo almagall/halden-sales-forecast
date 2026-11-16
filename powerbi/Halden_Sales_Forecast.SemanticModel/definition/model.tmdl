@@ -7,9 +7,31 @@ model Model
 		legacyRedirects
 		returnErrorValuesAsNull
 
-annotation __PBI_TimeIntelligenceEnabled = 1
+annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["DevMode"]
+
+annotation PBI_QueryOrder = ["Dimension - Snapshot Week","Dimension - Team","Dimension - Rep","Dimension - Stage","Dimension - Deal","Fact - Forecast","Fact - Forecast Accuracy","Fact - Deal Week","Fact - Deal Factors","Fact - Stage Exits","Fact - Rep Commits","Fact - Rep Quarter","Fact - Activities","Fact - Calibration","Fact - Model Health","Fact - Feature Drift","Fact - Model Versions","_Measures","Server","Database","Halden DB"]
+
+ref table 'Dimension - Snapshot Week'
+ref table 'Dimension - Team'
+ref table 'Dimension - Rep'
+ref table 'Dimension - Stage'
+ref table 'Dimension - Deal'
+ref table 'Fact - Forecast'
+ref table 'Fact - Forecast Accuracy'
+ref table 'Fact - Deal Week'
+ref table 'Fact - Deal Factors'
+ref table 'Fact - Stage Exits'
+ref table 'Fact - Rep Commits'
+ref table 'Fact - Rep Quarter'
+ref table 'Fact - Activities'
+ref table 'Fact - Calibration'
+ref table 'Fact - Model Health'
+ref table 'Fact - Feature Drift'
+ref table 'Fact - Model Versions'
+ref table _Measures
+ref table 'Dimension - Team Filter'
 
 ref cultureInfo en-US
 

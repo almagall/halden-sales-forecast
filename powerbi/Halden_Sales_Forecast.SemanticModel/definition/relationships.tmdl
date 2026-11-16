@@ -1,0 +1,40 @@
+relationship b20cf20e-8d39-5e47-8ff8-aaa044a19e90
+	fromColumn: 'Fact - Deal Week'.deal_id
+	toColumn: 'Dimension - Deal'.deal_id
+
+relationship 4a5b9873-3b78-5133-b6a6-40fe1e4bf4aa
+	fromColumn: 'Fact - Deal Factors'.deal_id
+	toColumn: 'Dimension - Deal'.deal_id
+
+relationship a041291d-c980-59a7-8ffc-c1d4b2e04309
+	fromColumn: 'Fact - Activities'.deal_id
+	toColumn: 'Dimension - Deal'.deal_id
+
+relationship 8e539678-e657-5633-99a3-52a262a4c2f4
+	fromColumn: 'Fact - Stage Exits'.deal_id
+	toColumn: 'Dimension - Deal'.deal_id
+
+relationship 28947d2c-d833-5714-96f1-cf4c148ca729
+	fromColumn: 'Dimension - Deal'.owner_id
+	toColumn: 'Dimension - Rep'.owner_id
+
+relationship abbbed46-a102-5c4f-a549-162f4042d4d3
+	fromColumn: 'Fact - Rep Commits'.owner_id
+	toColumn: 'Dimension - Rep'.owner_id
+
+relationship 4c6c4d58-da1a-5fb8-8029-3c59576e340a
+	fromColumn: 'Fact - Rep Quarter'.owner_id
+	toColumn: 'Dimension - Rep'.owner_id
+
+relationship d9f73ac1-a097-5894-8b1d-d69ce6d91ec8
+	fromColumn: 'Dimension - Rep'.team
+	toColumn: 'Dimension - Team'.team
+
+relationship 922f849a-8dc8-5da5-812f-9ec7a2e00068
+	fromColumn: 'Fact - Deal Week'.stage_id
+	toColumn: 'Dimension - Stage'.stage_id
+
+relationship 16cff890-88dd-549e-9ac9-c15ed9fcf235
+	fromColumn: 'Fact - Stage Exits'.from_stage_id
+	toColumn: 'Dimension - Stage'.stage_id
+

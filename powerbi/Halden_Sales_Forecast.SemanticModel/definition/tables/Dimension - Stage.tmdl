@@ -1,0 +1,46 @@
+table 'Dimension - Stage'
+	lineageTag: 05465241-0ab8-5c21-a2f7-017512905a98
+
+	column stage_id
+		dataType: string
+		lineageTag: e9635f65-7fbc-5a56-9f08-8f2474ce9d5a
+		summarizeBy: none
+		sourceColumn: stage_id
+
+	column stage
+		dataType: string
+		lineageTag: 7df90028-0322-5cb0-9146-0314ff1059e8
+		summarizeBy: none
+		sourceColumn: stage
+		sortByColumn: stage_order
+
+	column stage_order
+		dataType: int64
+		formatString: 0
+		lineageTag: 56d41e66-2cd4-53fe-a2ff-2d834a554db9
+		summarizeBy: none
+		sourceColumn: stage_order
+
+	column crm_probability
+		dataType: double
+		lineageTag: 5ade3dbb-4034-541a-b475-9cb75b54385a
+		summarizeBy: sum
+		sourceColumn: crm_probability
+
+	column is_closed
+		dataType: boolean
+		lineageTag: 09afbcda-cacd-5758-8753-b375f1a3c425
+		summarizeBy: none
+		sourceColumn: is_closed
+
+	partition 'Dimension - Stage' = m
+		mode: import
+		source =
+				let
+				    Source = #"Halden DB",
+				    Data = Source{[Schema = "reporting", Item = "dim_stage"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table
+

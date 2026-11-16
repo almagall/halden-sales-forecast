@@ -1,0 +1,112 @@
+table 'Fact - Stage Exits'
+	lineageTag: 1afccaeb-d1c2-5746-a5a5-3aa783f01689
+
+	column deal_id
+		dataType: int64
+		formatString: 0
+		lineageTag: f5cabeb2-84f0-5032-a0b7-c17fd8603164
+		summarizeBy: none
+		sourceColumn: deal_id
+
+	column owner_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 4cdd1fc8-cd76-558c-b566-a35496720124
+		summarizeBy: none
+		sourceColumn: owner_id
+
+	column team
+		dataType: string
+		lineageTag: 8998e59b-9ff5-5b69-8e78-959ea746f29e
+		summarizeBy: none
+		sourceColumn: team
+
+	column segment
+		dataType: string
+		lineageTag: f8e1add2-37f7-51c9-b4d3-f84cb67282be
+		summarizeBy: none
+		sourceColumn: segment
+
+	column lead_source
+		dataType: string
+		lineageTag: f4c6188b-7709-5582-9415-481f1b953913
+		summarizeBy: none
+		sourceColumn: lead_source
+
+	column from_stage_id
+		dataType: string
+		lineageTag: 1ee455b8-bdd8-5043-9db4-0107b4492ded
+		summarizeBy: none
+		sourceColumn: from_stage_id
+
+	column from_stage
+		dataType: string
+		lineageTag: 58b87c3c-c8d6-514d-8bfa-e3bc751f5d79
+		summarizeBy: none
+		sourceColumn: from_stage
+
+	column from_stage_order
+		dataType: int64
+		formatString: 0
+		lineageTag: 92d31283-16d9-59b7-a789-7f3728ab36d0
+		summarizeBy: none
+		sourceColumn: from_stage_order
+
+	column advanced
+		dataType: boolean
+		lineageTag: 44871734-dd69-5cdc-9948-a65b04262ac1
+		summarizeBy: none
+		sourceColumn: advanced
+
+	column entered_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: dc670edf-a710-5869-9457-90b7de06e73b
+		summarizeBy: none
+		sourceColumn: entered_at
+
+	column exited_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 8d456c61-b7b0-5a6b-9941-20143f367fcf
+		summarizeBy: none
+		sourceColumn: exited_at
+
+	column exit_date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 78cd869a-23b1-5133-9f5f-e23a3069346e
+		summarizeBy: none
+		sourceColumn: exit_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column exit_quarter
+		dataType: string
+		lineageTag: 0b08ea98-45f0-5a90-8f61-a9ff93af619a
+		summarizeBy: none
+		sourceColumn: exit_quarter
+
+	column days_in_stage
+		dataType: double
+		lineageTag: ee27a6c0-3fc6-5628-b1bc-11f3f12ecc4f
+		summarizeBy: sum
+		sourceColumn: days_in_stage
+
+	column amount
+		dataType: double
+		lineageTag: 1c7fdf7f-b5b4-58a7-bbd3-8db3529ba97d
+		summarizeBy: sum
+		sourceColumn: amount
+
+	partition 'Fact - Stage Exits' = m
+		mode: import
+		source =
+				let
+				    Source = #"Halden DB",
+				    Data = Source{[Schema = "reporting", Item = "rpt_stage_exits"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table
+

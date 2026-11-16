@@ -1,0 +1,118 @@
+"""Page background images (1920x1080) for the Sky theme: frame, panels, static titles and navigation.
+
+Everything here is static: page titles, panel titles and KPI labels never change with the data.
+Rendered with Playwright: uv run python -m powerbi_build.backgrounds <out_dir>
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+C = dict(bg="#C9D9EE", frame="#F3F7FC", ink="#15233B", muted="#6B7A92", line="#E2E9F3", blue="#2F7FEA", sky="#38BDF8",
+         blob1="#AFC8EA", blob2="#B5DEF3")
+ICONS = {
+    "grid": '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+    "risk": '<path d="M12 3l9 16H3z" fill="none" stroke-width="1.8"/><line x1="12" y1="10" x2="12" y2="14" stroke-width="1.8"/><circle cx="12" cy="17" r="1"/>',
+    "funnel": '<path d="M3 4h18l-7 8v6l-4 2v-8z" fill="none" stroke-width="1.8"/>',
+    "users": '<circle cx="9" cy="8" r="3.5" fill="none" stroke-width="1.8"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" fill="none" stroke-width="1.8"/><circle cx="17" cy="9" r="2.6" fill="none" stroke-width="1.6"/><path d="M17 14.5c2.4 0 4 1.5 4.6 4" fill="none" stroke-width="1.6"/>',
+    "shield": '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" fill="none" stroke-width="1.8"/><path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke-width="1.8"/>',
+    # KPI label icons
+    "target": '<circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="none" stroke-width="2"/><circle cx="12" cy="12" r="1.2"/>',
+    "check": '<circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2"/><path d="M8 12.3l2.7 2.7L16.2 9.5" fill="none" stroke-width="2.2"/>',
+    "trend": '<path d="M3.5 16.5l5.5-5.5 4 4 7.5-7.5" fill="none" stroke-width="2.2"/><path d="M15 7.5h5.5V13" fill="none" stroke-width="2.2"/>',
+    "range": '<path d="M4 12h16" fill="none" stroke-width="2.2"/><path d="M7.5 8.5L4 12l3.5 3.5M16.5 8.5L20 12l-3.5 3.5" fill="none" stroke-width="2.2"/>',
+    "layers": '<path d="M12 4l8.5 4.5L12 13 3.5 8.5z" fill="none" stroke-width="2"/><path d="M3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5" fill="none" stroke-width="2"/>',
+}
+NAV = [("grid", "Forecast"), ("risk", "Deal risk"), ("funnel", "Conversion"), ("users", "Rep coaching"), ("shield", "Model trust")]
+NAV_X = [1500 + i * 64 for i in range(5)]  # icon buttons, 50 px circles
+
+
+def icon(name, col, size=22):
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="{col}" stroke="{col}" '
+            f'stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>')
+
+
+CSS = f"""*{{box-sizing:border-box;margin:0;padding:0}}
+body{{width:1920px;height:1080px;background:{C['bg']};font-family:'Segoe UI','Inter',sans-serif;color:{C['ink']};position:relative;overflow:hidden}}
+.a{{position:absolute}}
+.blob1{{left:-160px;top:620px;width:620px;height:620px;border-radius:50%;background:{C['blob1']}}}
+.blob2{{right:-120px;top:-200px;width:560px;height:560px;border-radius:50%;background:{C['blob2']}}}
+.win{{left:48px;top:44px;width:1824px;height:992px;background:{C['frame']};border-radius:40px;box-shadow:0 30px 80px rgba(40,100,190,.18);border:1px solid #fff}}
+.logo{{left:86px;top:74px;width:62px;height:62px;border-radius:50%;background:{C['blue']};display:grid;place-items:center;box-shadow:0 10px 24px rgba(40,100,190,.45)}}
+.title{{left:168px;top:80px;font-size:30px;font-weight:600}} .subt{{left:170px;top:120px;font-size:14px;color:{C['muted']}}}
+.pill{{height:44px;border-radius:999px;background:#fff;box-shadow:0 6px 16px rgba(40,100,190,.12)}}
+.nav{{width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 16px rgba(40,100,190,.14)}}
+.nav.on{{background:{C['sky']};box-shadow:0 8px 20px rgba(56,189,248,.6)}}
+.card{{background:#fff;border-radius:28px;box-shadow:0 14px 40px rgba(40,100,190,.10)}}
+.strip{{display:flex}} .cell{{flex:1;border-right:1px solid {C['line']};position:relative}} .cell:last-child{{border:none}}
+.klab{{position:absolute;left:0;right:0;top:12px;display:flex;justify-content:center;align-items:center;gap:9px;font-size:12.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:{C['muted']}}}
+.chip{{width:24px;height:24px;border-radius:8px;background:#EAF2FD;display:grid;place-items:center}}
+.rule{{position:absolute;left:56px;right:56px;top:98px;border-top:1px solid {C['line']}}}
+.pt{{font-size:20px;font-weight:600}} .ps{{font-size:13px;color:{C['muted']};margin-top:4px}}
+.sec{{font-size:15px;font-weight:600}}
+.lg{{display:flex;gap:22px;font-size:13px;color:{C['muted']}}} .lg span{{display:flex;align-items:center;gap:8px}} .lg i{{display:inline-block}}
+"""
+
+
+def frame(page_icon, title, subtitle, active, pills):
+    nav = "".join(
+        f'<div class="a nav {"on" if n == active else ""}" style="left:{x}px;top:80px">{icon(k, "#fff" if n == active else C["blue"])}</div>'
+        for (k, n), x in zip(NAV, NAV_X))
+    pill_html = "".join(f'<div class="a pill" style="left:{x}px;top:86px;width:{w}px"></div>' for x, w in pills)
+    # the first pill holds the as-of week dropdown: label it inside the pill
+    pill_html += (f'<div class="a" style="left:{pills[0][0] + 20}px;top:99px;font-size:11.5px;font-weight:600;'
+                  f'letter-spacing:.08em;text-transform:uppercase;color:{C["muted"]}">As of week</div>')
+    return (f'<div class="a blob1"></div><div class="a blob2"></div><div class="a win"></div>'
+            f'<div class="a logo">{icon(page_icon, "#fff", 26)}</div><div class="a title">{title}</div><div class="a subt">{subtitle}</div>'
+            f'{pill_html}{nav}')
+
+
+def kpi_strip(labels):
+    """labels: [(icon, text)]. Label row sits inside each cell; values and notes are visuals on top."""
+    cells = "".join(f'<div class="cell"><div class="klab"><div class="chip">{icon(ic, C["blue"], 14)}</div>{lab}</div>'
+                    f'<div class="rule"></div></div>' for ic, lab in labels)
+    return f'<div class="a card strip" style="left:86px;top:176px;width:1748px;height:150px">{cells}</div>'
+
+
+def panel(x, y, w, h, title="", sub="", extra=""):
+    t = f'<div class="pt">{title}</div><div class="ps">{sub}</div>' if title else ""
+    return f'<div class="a card" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;padding:30px 36px">{t}{extra}</div>'
+
+
+def forecast_bg():
+    body = frame("grid", "Forecast", "Will we hit the quarter?", "Forecast", [(680, 270), (964, 116)])  # team buttons draw their own pills
+    body += kpi_strip([("target", "Quota"), ("check", "Won to date"), ("trend", "Forecast P50"),
+                       ("range", "Range P10–P90"), ("layers", "Pipeline coverage")])
+    legend = (
+        '<div class="a lg" style="right:36px;top:34px">'
+        f'<span><i style="width:22px;border-top:3px solid {C["blue"]}"></i>Model P50</span>'
+        '<span><i style="width:18px;height:10px;border-radius:3px;background:rgba(47,127,234,.16)"></i>P10–P90 range</span>'
+        '<span><i style="width:22px;border-top:2px dashed #7C8BA1"></i>CRM stage-weighted</span>'
+        f'<span><i style="width:22px;border-top:3px dotted {C["sky"]}"></i>Rep commit</span></div>')
+    body += panel(86, 356, 1170, 642, "Forecast by week", "How each method’s call has moved this quarter", legend)
+    body += panel(1288, 356, 546, 642, "Quarter outlook", "",
+                  f'<div class="a sec" style="left:30px;top:358px">Forecast vs quota by team</div>'
+                  f'<div class="a sec" style="left:30px;top:500px">Where the forecast comes from</div>')
+    return body
+
+
+PAGES = {"bg_forecast.png": forecast_bg}
+
+
+def render(out_dir: Path):
+    from playwright.sync_api import sync_playwright
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=2)  # 3840x2160: stays sharp on high-DPI screens
+        for name, fn in PAGES.items():
+            pg.set_content(f"<!doctype html><html><head><meta charset='utf-8'><style>{CSS}</style></head><body>{fn()}</body></html>")
+            pg.wait_for_timeout(150)
+            pg.screenshot(path=str(out_dir / name))
+        b.close()
+
+
+if __name__ == "__main__":
+    render(Path(sys.argv[1] if len(sys.argv) > 1 else "outputs/backgrounds"))

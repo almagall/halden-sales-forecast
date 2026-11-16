@@ -1,0 +1,21 @@
+expression Server = "ep-morning-snow-ar8hyiwt-pooler.c-4.us-west-2.aws.neon.tech" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 75401e78-ffa6-5c7c-9ae3-a311c898500c
+
+	annotation PBI_ResultType = Text
+
+expression Database = "halden" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 7431746f-d6f5-5bae-ad57-87ec625eee6d
+
+	annotation PBI_ResultType = Text
+
+expression 'Halden DB' =
+		let
+		    Source = PostgreSQL.Database(Server, Database, [CreateNavigationProperties = false])
+		in
+		    Source
+	lineageTag: e8ec4737-00a7-5454-a8db-3caef5a0d422
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

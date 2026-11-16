@@ -1,0 +1,60 @@
+table 'Dimension - Rep'
+	lineageTag: 8648cc0b-7efe-5bfb-b419-905d5adb3b18
+
+	column owner_id
+		dataType: int64
+		formatString: 0
+		lineageTag: dc927345-0142-5c0b-b6c0-d1311aed2392
+		summarizeBy: none
+		sourceColumn: owner_id
+
+	column rep_name
+		dataType: string
+		lineageTag: 20215d7a-c2f2-5573-b422-cbea3ae3f3d0
+		summarizeBy: none
+		sourceColumn: rep_name
+
+	column first_name
+		dataType: string
+		lineageTag: f584e6d8-5115-5e37-95cd-1e5e70368a54
+		summarizeBy: none
+		sourceColumn: first_name
+
+	column last_name
+		dataType: string
+		lineageTag: 99850906-6086-5de3-a919-6d52d8d75f8a
+		summarizeBy: none
+		sourceColumn: last_name
+
+	column team
+		dataType: string
+		lineageTag: 47c5f16d-c31f-5cc6-a60e-1fb9094a6d14
+		summarizeBy: none
+		sourceColumn: team
+
+	column manager_name
+		dataType: string
+		lineageTag: 8f3719a5-9b5f-595d-a07e-d6b33af493f7
+		summarizeBy: none
+		sourceColumn: manager_name
+
+	column first_quota_quarter
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 1870512b-1bd5-592a-a9b2-0aa67eace6cd
+		summarizeBy: none
+		sourceColumn: first_quota_quarter
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition 'Dimension - Rep' = m
+		mode: import
+		source =
+				let
+				    Source = #"Halden DB",
+				    Data = Source{[Schema = "reporting", Item = "dim_rep"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table
+

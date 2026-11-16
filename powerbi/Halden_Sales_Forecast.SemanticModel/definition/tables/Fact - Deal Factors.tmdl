@@ -1,0 +1,61 @@
+table 'Fact - Deal Factors'
+	lineageTag: 455c8704-deea-5920-a68a-71b596b3a3a9
+
+	column snapshot_week
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 09321b6e-52e0-5077-a8db-1ad718cd5a43
+		summarizeBy: none
+		sourceColumn: snapshot_week
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column deal_id
+		dataType: int64
+		formatString: 0
+		lineageTag: ff8fff7a-f5c1-52a3-ac3c-b27afcd2b80a
+		summarizeBy: none
+		sourceColumn: deal_id
+
+	column rank
+		dataType: int64
+		formatString: 0
+		lineageTag: 861722ab-b943-583e-92cb-d31b8988ddf4
+		summarizeBy: none
+		sourceColumn: rank
+
+	column feature
+		dataType: string
+		lineageTag: e6ea3491-7f3e-5aca-b21a-2fed1dc05982
+		summarizeBy: none
+		sourceColumn: feature
+
+	column factor
+		dataType: string
+		lineageTag: 14fefbcc-0699-58cb-bc06-3e2fe60b404f
+		summarizeBy: none
+		sourceColumn: factor
+
+	column direction
+		dataType: string
+		lineageTag: e063b8a3-5b13-5e5c-a988-cf27241c8c33
+		summarizeBy: none
+		sourceColumn: direction
+
+	column impact
+		dataType: double
+		lineageTag: e778f5c8-d6fd-579a-aebd-06fa787bafff
+		summarizeBy: sum
+		sourceColumn: impact
+
+	partition 'Fact - Deal Factors' = m
+		mode: import
+		source =
+				let
+				    Source = #"Halden DB",
+				    Data = Source{[Schema = "reporting", Item = "rpt_deal_factors"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table
+

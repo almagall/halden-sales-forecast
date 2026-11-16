@@ -1,0 +1,235 @@
+table 'Fact - Deal Week'
+	lineageTag: 0aec26f3-076d-52ee-9ba4-61416ad49edb
+
+	column snapshot_week
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 4075900a-4040-5c17-8e10-baee2324464a
+		summarizeBy: none
+		sourceColumn: snapshot_week
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column deal_id
+		dataType: int64
+		formatString: 0
+		lineageTag: b01377e0-6193-5eba-8923-fe692cce10b2
+		summarizeBy: none
+		sourceColumn: deal_id
+
+	column deal_name
+		dataType: string
+		lineageTag: 0db899c4-1508-54f7-b87c-cb35a01afbec
+		summarizeBy: none
+		sourceColumn: deal_name
+
+	column company_name
+		dataType: string
+		lineageTag: 6d8d220f-4183-5e3b-a254-9745e0de8ac0
+		summarizeBy: none
+		sourceColumn: company_name
+
+	column product_line
+		dataType: string
+		lineageTag: 80a8089a-4d5f-5503-94d0-88cfa94cce1d
+		summarizeBy: none
+		sourceColumn: product_line
+
+	column owner_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 98c90c8f-bae8-5706-b679-169f710f3a32
+		summarizeBy: none
+		sourceColumn: owner_id
+
+	column team
+		dataType: string
+		lineageTag: 22563ef1-1940-5928-bbe9-44acbaa7c9f2
+		summarizeBy: none
+		sourceColumn: team
+
+	column segment
+		dataType: string
+		lineageTag: e0c226b7-3855-5731-a3cb-a371e7a12476
+		summarizeBy: none
+		sourceColumn: segment
+
+	column lead_source
+		dataType: string
+		lineageTag: f8d2c993-3b04-5be5-b096-be712b7e8609
+		summarizeBy: none
+		sourceColumn: lead_source
+
+	column stage_id
+		dataType: string
+		lineageTag: d6b87e0f-8415-5f8c-8fbe-e867411963b1
+		summarizeBy: none
+		sourceColumn: stage_id
+
+	column amount
+		dataType: double
+		lineageTag: f7934c2e-5a87-5baa-aa3d-fef4c02295a7
+		summarizeBy: sum
+		sourceColumn: amount
+
+	column close_date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 4fcf2c87-fe9d-5427-977b-4ff00b9c7cf3
+		summarizeBy: none
+		sourceColumn: close_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column days_in_stage
+		dataType: double
+		lineageTag: 24cca891-00a1-59f4-9a66-fc00ff4f8ba4
+		summarizeBy: sum
+		sourceColumn: days_in_stage
+
+	column close_date_pushes
+		dataType: int64
+		formatString: 0
+		lineageTag: 12c693b5-ee72-5a8f-87b5-71077bbb9441
+		summarizeBy: sum
+		sourceColumn: close_date_pushes
+
+	column days_since_activity
+		dataType: int64
+		formatString: 0
+		lineageTag: 0b8c8b9d-ffd9-5b17-a50f-fda2f259dbc7
+		summarizeBy: sum
+		sourceColumn: days_since_activity
+
+	column contacts_engaged
+		dataType: int64
+		formatString: 0
+		lineageTag: ea95846b-7fa3-527c-b1e9-bd17f7e5cc13
+		summarizeBy: sum
+		sourceColumn: contacts_engaged
+
+	column decision_maker_engaged
+		dataType: boolean
+		lineageTag: f0292e71-fc9b-5aaf-89e4-662c7728137b
+		summarizeBy: none
+		sourceColumn: decision_maker_engaged
+
+	column has_next_step
+		dataType: boolean
+		lineageTag: 885ad8cb-69cc-56a2-aad5-c452c669c6de
+		summarizeBy: none
+		sourceColumn: has_next_step
+
+	column p_won_this_quarter
+		dataType: double
+		lineageTag: 88acf0e5-ef12-5ed7-9fd3-fc6dfbd769e1
+		summarizeBy: sum
+		sourceColumn: p_won_this_quarter
+
+	column p_won_later
+		dataType: double
+		lineageTag: f00a363a-6279-5f5c-9446-fca690584a22
+		summarizeBy: sum
+		sourceColumn: p_won_later
+
+	column p_lost
+		dataType: double
+		lineageTag: d3273ebb-67e1-5339-ba59-f0c17c95b257
+		summarizeBy: sum
+		sourceColumn: p_lost
+
+	column slip_risk
+		dataType: double
+		lineageTag: ac97bd09-adf9-52a5-a931-38ded415bf57
+		summarizeBy: sum
+		sourceColumn: slip_risk
+
+	column score_band
+		dataType: string
+		lineageTag: 46d05665-eee3-535a-be1b-f1d94b30437a
+		summarizeBy: none
+		sourceColumn: score_band
+
+	column model_version
+		dataType: string
+		lineageTag: b8ba61f5-ae16-5e9c-9b3a-7a67a90b4363
+		summarizeBy: none
+		sourceColumn: model_version
+
+	column score_source
+		dataType: string
+		lineageTag: 1d1cf4ad-f2e6-5dea-8fb7-5476aba46b00
+		summarizeBy: none
+		sourceColumn: score_source
+
+	column p_change_wow
+		dataType: double
+		lineageTag: 120b91de-3041-5b19-bd7d-6ccd2e302975
+		summarizeBy: sum
+		sourceColumn: p_change_wow
+
+	column closes_this_quarter
+		dataType: boolean
+		lineageTag: 8638b85d-2d24-5fff-a3fc-4c291201c1a6
+		summarizeBy: none
+		sourceColumn: closes_this_quarter
+
+	column amount_at_risk
+		dataType: double
+		lineageTag: 64cfd5b2-4b15-5b0b-b6c0-80deacfde0c4
+		summarizeBy: sum
+		sourceColumn: amount_at_risk
+
+	column top_reason
+		dataType: string
+		lineageTag: 23d5b46e-9857-5040-af47-1a8450f9ac71
+		summarizeBy: none
+		sourceColumn: top_reason
+
+	column top_reason_direction
+		dataType: string
+		lineageTag: 26d613f8-2c7a-5fdb-abb8-d4bcc99e3d9f
+		summarizeBy: none
+		sourceColumn: top_reason_direction
+
+	column flag_no_recent_activity
+		dataType: boolean
+		lineageTag: 23da7020-d523-5341-af64-374e75ae8908
+		summarizeBy: none
+		sourceColumn: flag_no_recent_activity
+
+	column flag_close_date_passed
+		dataType: boolean
+		lineageTag: 34c81d2a-12de-577d-8cd8-fcc004d4b7fc
+		summarizeBy: none
+		sourceColumn: flag_close_date_passed
+
+	column flag_pushed_2plus
+		dataType: boolean
+		lineageTag: 53d88d6d-21bc-50ba-b1ca-46aed6997a42
+		summarizeBy: none
+		sourceColumn: flag_pushed_2plus
+
+	column flag_stuck_in_stage
+		dataType: boolean
+		lineageTag: 96d6dbed-19b4-5e44-a2af-9fc9e967530f
+		summarizeBy: none
+		sourceColumn: flag_stuck_in_stage
+
+	column flag_no_next_step
+		dataType: boolean
+		lineageTag: 771bf24d-adf7-5b5f-889a-177cf343794f
+		summarizeBy: none
+		sourceColumn: flag_no_next_step
+
+	partition 'Fact - Deal Week' = m
+		mode: import
+		source =
+				let
+				    Source = #"Halden DB",
+				    Data = Source{[Schema = "reporting", Item = "rpt_deal_weekly"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table
+

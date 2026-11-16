@@ -1,0 +1,76 @@
+table 'Fact - Forecast Accuracy'
+	lineageTag: 4168f161-bb36-5c3f-ae42-b5d8b300d4d8
+
+	column quarter
+		dataType: string
+		lineageTag: 0796e950-1150-5740-af46-e7bdcf2c8829
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column week_of_quarter
+		dataType: int64
+		formatString: 0
+		lineageTag: 0a9f411e-11e8-57eb-8103-03c2a64c330e
+		summarizeBy: none
+		sourceColumn: week_of_quarter
+
+	column team
+		dataType: string
+		lineageTag: 19ec6a7d-01c8-5076-9f97-4dc60b1ed13c
+		summarizeBy: none
+		sourceColumn: team
+
+	column actual
+		dataType: double
+		lineageTag: 8e54806f-8629-577f-942d-140f4f98d0bf
+		summarizeBy: sum
+		sourceColumn: actual
+
+	column quota
+		dataType: double
+		lineageTag: a3bf317b-b852-57bf-b8b6-665329638e20
+		summarizeBy: sum
+		sourceColumn: quota
+
+	column method
+		dataType: string
+		lineageTag: 11e2e5f1-4110-5d0c-8a56-521caa1fa217
+		summarizeBy: none
+		sourceColumn: method
+
+	column forecast
+		dataType: double
+		lineageTag: d91379d6-1762-5d14-bdc0-d7b60deba743
+		summarizeBy: sum
+		sourceColumn: forecast
+
+	column abs_pct_error
+		dataType: double
+		lineageTag: e37f63aa-0af3-5e9d-90af-573ef5cce7bf
+		summarizeBy: sum
+		sourceColumn: abs_pct_error
+
+	column within_10
+		dataType: boolean
+		lineageTag: a49e134e-a6ee-52a3-8acb-88c686345aaf
+		summarizeBy: none
+		sourceColumn: within_10
+
+	column first_week_within_10
+		dataType: int64
+		formatString: 0
+		lineageTag: d08d5aa2-e997-5db9-957a-4d8d2b27a44e
+		summarizeBy: none
+		sourceColumn: first_week_within_10
+
+	partition 'Fact - Forecast Accuracy' = m
+		mode: import
+		source =
+				let
+				    Source = #"Halden DB",
+				    Data = Source{[Schema = "reporting", Item = "rpt_forecast_accuracy"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table
+

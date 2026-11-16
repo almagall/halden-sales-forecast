@@ -1,0 +1,157 @@
+table 'Fact - Model Health'
+	lineageTag: 9c5b7ebe-1294-5e01-bba3-af587e2e190a
+
+	column snapshot_week
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 8fa16d39-ed04-51f7-a599-de74bd8697e1
+		summarizeBy: none
+		sourceColumn: snapshot_week
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column production_version
+		dataType: int64
+		formatString: 0
+		lineageTag: 358212f9-1907-5eb9-a437-8944c5a04905
+		summarizeBy: none
+		sourceColumn: production_version
+
+	column weeks_since_training
+		dataType: int64
+		formatString: 0
+		lineageTag: 674de596-644d-5bc9-b0f6-f3cc92941d05
+		summarizeBy: sum
+		sourceColumn: weeks_since_training
+
+	column open_deals
+		dataType: int64
+		formatString: 0
+		lineageTag: 276ebb4f-59c7-5083-824e-c2d135266282
+		summarizeBy: sum
+		sourceColumn: open_deals
+
+	column reference_rows
+		dataType: int64
+		formatString: 0
+		lineageTag: 652216b3-55d9-50e5-80f5-b0af4e077e4a
+		summarizeBy: sum
+		sourceColumn: reference_rows
+
+	column features_monitored
+		dataType: int64
+		formatString: 0
+		lineageTag: d916849c-da48-57f7-806e-b06cbe1620a4
+		summarizeBy: sum
+		sourceColumn: features_monitored
+
+	column features_drifted
+		dataType: int64
+		formatString: 0
+		lineageTag: e7066d03-038a-58e1-a40c-b1eac813103d
+		summarizeBy: sum
+		sourceColumn: features_drifted
+
+	column drift_share
+		dataType: double
+		lineageTag: 004e3fa2-dba6-535f-8ac1-19afa8233c3a
+		summarizeBy: sum
+		sourceColumn: drift_share
+
+	column prediction_drift
+		dataType: boolean
+		lineageTag: 0f45bab2-acb5-5fe7-8c91-405cf7ed6309
+		summarizeBy: none
+		sourceColumn: prediction_drift
+
+	column prediction_drift_score
+		dataType: double
+		lineageTag: dc01610f-f03c-52af-a39d-08152c30dfac
+		summarizeBy: sum
+		sourceColumn: prediction_drift_score
+
+	column new_deals_14d
+		dataType: int64
+		formatString: 0
+		lineageTag: 464004ea-4de4-5191-9556-7c2624e08338
+		summarizeBy: sum
+		sourceColumn: new_deals_14d
+
+	column paid_social_share_new
+		dataType: double
+		lineageTag: 1a67e63f-ee9e-5ed3-beea-917795320505
+		summarizeBy: sum
+		sourceColumn: paid_social_share_new
+
+	column lead_source_psi
+		dataType: double
+		lineageTag: d23f4ec0-847f-5e7f-9c9e-677be2f572dd
+		summarizeBy: sum
+		sourceColumn: lead_source_psi
+
+	column graded_deals
+		dataType: int64
+		formatString: 0
+		lineageTag: 6eaca1d9-dbe7-5472-b406-af4a913ce699
+		summarizeBy: sum
+		sourceColumn: graded_deals
+
+	column recent_brier
+		dataType: double
+		lineageTag: 8938ee43-3f28-58c7-976f-5d18b6cce763
+		summarizeBy: sum
+		sourceColumn: recent_brier
+
+	column reference_brier
+		dataType: double
+		lineageTag: 96d76dfe-d626-5136-906a-6bf1c327132c
+		summarizeBy: sum
+		sourceColumn: reference_brier
+
+	column brier_ratio
+		dataType: double
+		lineageTag: dda33afb-d6a9-56e7-89d3-b5cc8e0ca2aa
+		summarizeBy: sum
+		sourceColumn: brier_ratio
+
+	column data_drift_signal
+		dataType: boolean
+		lineageTag: 4ab7bb5c-1db1-5461-aba7-385ec6f801e9
+		summarizeBy: none
+		sourceColumn: data_drift_signal
+
+	column performance_signal
+		dataType: boolean
+		lineageTag: af80ec38-cf24-55e7-b663-517285b472d3
+		summarizeBy: none
+		sourceColumn: performance_signal
+
+	column retrain_due
+		dataType: boolean
+		lineageTag: a5fda2ec-7785-5d10-a3af-ece3e7430184
+		summarizeBy: none
+		sourceColumn: retrain_due
+
+	column retrain_reason
+		dataType: string
+		lineageTag: a97352d5-bbaf-58d2-84da-1089f82a9074
+		summarizeBy: none
+		sourceColumn: retrain_reason
+
+	column report_path
+		dataType: string
+		lineageTag: fb1822f6-922c-54e5-bae0-7b3ab84a5e8c
+		summarizeBy: none
+		sourceColumn: report_path
+
+	partition 'Fact - Model Health' = m
+		mode: import
+		source =
+				let
+				    Source = #"Halden DB",
+				    Data = Source{[Schema = "reporting", Item = "rpt_model_health"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table
+

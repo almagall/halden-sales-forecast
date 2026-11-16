@@ -1,0 +1,55 @@
+table 'Fact - Calibration'
+	lineageTag: 4cd9d3c6-cdb9-59da-af14-beee5afd18f8
+
+	column quarter
+		dataType: string
+		lineageTag: d4fffda9-a06f-5ed0-a259-ecf0ef72faa6
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column quarter_end
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: d8ca0256-5a0d-5f3b-a598-7e1a23504595
+		summarizeBy: none
+		sourceColumn: quarter_end
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column bucket
+		dataType: int64
+		formatString: 0
+		lineageTag: c030b810-96ff-5677-a47a-8cdfbdfc68e8
+		summarizeBy: none
+		sourceColumn: bucket
+
+	column deals
+		dataType: int64
+		formatString: 0
+		lineageTag: ec12c70f-6eb9-51cb-89bd-56af083449a8
+		summarizeBy: sum
+		sourceColumn: deals
+
+	column avg_predicted
+		dataType: double
+		lineageTag: cff50829-d8c7-518c-902d-45a1459e46eb
+		summarizeBy: sum
+		sourceColumn: avg_predicted
+
+	column actual_rate
+		dataType: double
+		lineageTag: 01347d1b-96df-50c7-9d09-1064d3cd6f78
+		summarizeBy: sum
+		sourceColumn: actual_rate
+
+	partition 'Fact - Calibration' = m
+		mode: import
+		source =
+				let
+				    Source = #"Halden DB",
+				    Data = Source{[Schema = "reporting", Item = "rpt_calibration"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table
+

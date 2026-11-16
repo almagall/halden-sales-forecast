@@ -1,0 +1,82 @@
+table 'Fact - Rep Quarter'
+	lineageTag: e68d59d0-4737-517a-a781-af0b474da630
+
+	column owner_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 65c4be20-cd45-5eda-aee5-0a53bd652aeb
+		summarizeBy: none
+		sourceColumn: owner_id
+
+	column team
+		dataType: string
+		lineageTag: 65afe012-abcc-5bb2-97bd-4ed3d5358fa2
+		summarizeBy: none
+		sourceColumn: team
+
+	column quarter
+		dataType: string
+		lineageTag: b54fd3b2-7f0d-5f2d-afa4-847960cd4f33
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column quarter_start
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 9aafcc68-7fbd-59ff-a1f6-7c9489172b65
+		summarizeBy: none
+		sourceColumn: quarter_start
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column quarter_end
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 0d9f94c1-9d2c-5f6e-989b-904dc7b1c49a
+		summarizeBy: none
+		sourceColumn: quarter_end
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column quota_amount
+		dataType: double
+		lineageTag: 4eb16325-59d4-5711-b0dd-62d23c2b6a74
+		summarizeBy: sum
+		sourceColumn: quota_amount
+
+	column won_amount
+		dataType: double
+		lineageTag: 575ea4e0-0fe2-54dc-9880-59e73f788ddf
+		summarizeBy: sum
+		sourceColumn: won_amount
+
+	column won_deals
+		dataType: int64
+		formatString: 0
+		lineageTag: ff5ffe98-91b1-5135-88e2-5758d96758e6
+		summarizeBy: sum
+		sourceColumn: won_deals
+
+	column attainment
+		dataType: double
+		lineageTag: 7cc0d771-65aa-5bb2-b46a-b3b212c7063a
+		summarizeBy: sum
+		sourceColumn: attainment
+
+	column is_complete
+		dataType: boolean
+		lineageTag: 17e26961-c883-5fec-9351-f84a56359113
+		summarizeBy: none
+		sourceColumn: is_complete
+
+	partition 'Fact - Rep Quarter' = m
+		mode: import
+		source =
+				let
+				    Source = #"Halden DB",
+				    Data = Source{[Schema = "reporting", Item = "rpt_rep_quarter"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table
+

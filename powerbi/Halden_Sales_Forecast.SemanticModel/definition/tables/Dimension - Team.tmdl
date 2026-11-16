@@ -1,0 +1,20 @@
+table 'Dimension - Team'
+	lineageTag: 53fb1393-2724-5c37-bb35-5f8a055f030d
+
+	column team
+		dataType: string
+		lineageTag: b4c1a912-9090-535c-9068-eba51d7d493b
+		summarizeBy: none
+		sourceColumn: team
+
+	partition 'Dimension - Team' = m
+		mode: import
+		source =
+				let
+				    Source = #"Halden DB",
+				    Data = Source{[Schema = "reporting", Item = "dim_team"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table
+

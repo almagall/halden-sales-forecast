@@ -1,0 +1,25 @@
+table 'Dimension - Team Filter'
+	lineageTag: 05c48348-df69-5695-8536-7a085632b08b
+
+	column team_option
+		dataType: string
+		lineageTag: 59b47b7b-8703-5498-a1a9-546319508588
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [team_option]
+		sortByColumn: sort_key
+
+	column sort_key
+		dataType: string
+		isHidden
+		lineageTag: c645ccf0-cde9-5fbc-93bf-b4855c9e80bc
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [sort_key]
+
+	partition 'Dimension - Team Filter' = calculated
+		mode: import
+		source = UNION ( ROW ( "team_option", "All teams", "sort_key", "0" ), SELECTCOLUMNS ( 'Dimension - Team', "team_option", 'Dimension - Team'[team], "sort_key", "1" & 'Dimension - Team'[team] ) )
+
+	annotation PBI_Id = d042db0dc9d65f23843b32440c3e0a48
+

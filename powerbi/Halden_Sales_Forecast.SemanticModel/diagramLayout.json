@@ -1,0 +1,263 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 1.4285714285714286,
+        "y": 51.428571428571431
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 440.40717745992322,
+            "y": 551.192822682056
+          },
+          "nodeIndex": "Dimension - Deal",
+          "nodeLineageTag": "35715c36-d377-5b94-825a-4f19e6179b8d",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 704.02030373196237,
+            "y": 62.922998057146344
+          },
+          "nodeIndex": "Dimension - Rep",
+          "nodeLineageTag": "8648cc0b-7efe-5bfb-b419-905d5adb3b18",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1320.1652338587494,
+            "y": 477.10581369910426
+          },
+          "nodeIndex": "Dimension - Snapshot Week",
+          "nodeLineageTag": "9ce8454c-95b3-561d-97ef-15fa23f8d7f9",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 107.67763223141094,
+            "y": -50
+          },
+          "nodeIndex": "Dimension - Stage",
+          "nodeLineageTag": "05465241-0ab8-5c21-a2f7-017512905a98",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1086.1652338587494,
+            "y": 703.45866762234584
+          },
+          "nodeIndex": "Dimension - Team",
+          "nodeLineageTag": "53fb1393-2724-5c37-bb35-5f8a055f030d",
+          "size": {
+            "height": 104,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 556.051850984761
+          },
+          "nodeIndex": "Fact - Activities",
+          "nodeLineageTag": "d78916b3-48ef-5158-966c-cdbc8b5b91a8",
+          "size": {
+            "height": 296,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1604.1652338587494,
+            "y": 489.10581369910426
+          },
+          "nodeIndex": "Fact - Calibration",
+          "nodeLineageTag": "4cd9d3c6-cdb9-59da-af14-beee5afd18f8",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 350.52796367746856,
+            "y": 904.21162739820852
+          },
+          "nodeIndex": "Fact - Deal Factors",
+          "nodeLineageTag": "455c8704-deea-5920-a68a-71b596b3a3a9",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 133.78373470503692,
+            "y": 202.28948022145346
+          },
+          "nodeIndex": "Fact - Deal Week",
+          "nodeLineageTag": "0aec26f3-076d-52ee-9ba4-61416ad49edb",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1888.1652338587494,
+            "y": 489.10581369910426
+          },
+          "nodeIndex": "Fact - Feature Drift",
+          "nodeLineageTag": "a4ad358d-6944-57c2-a759-f76679020776",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2172.1652338587492,
+            "y": 451.10581369910426
+          },
+          "nodeIndex": "Fact - Forecast",
+          "nodeLineageTag": "6208b75d-7e63-5c54-b9cb-31492a318d5e",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2456.1652338587492,
+            "y": 451.10581369910426
+          },
+          "nodeIndex": "Fact - Forecast Accuracy",
+          "nodeLineageTag": "4168f161-bb36-5c3f-ae42-b5d8b300d4d8",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2740.1652338587492,
+            "y": 451.10581369910426
+          },
+          "nodeIndex": "Fact - Model Health",
+          "nodeLineageTag": "9c5b7ebe-1294-5e01-bba3-af587e2e190a",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 3024.1652338587492,
+            "y": 451.10581369910426
+          },
+          "nodeIndex": "Fact - Model Versions",
+          "nodeLineageTag": "a55c82fc-7dff-5386-84bc-ac094470ba4d",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1013.9331765548941,
+            "y": 326.09531276929033
+          },
+          "nodeIndex": "Fact - Rep Commits",
+          "nodeLineageTag": "a889646d-1e71-57cf-a081-990a34a31c18",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 799.14709730710956,
+            "y": 848.69649346252049
+          },
+          "nodeIndex": "Fact - Rep Quarter",
+          "nodeLineageTag": "e68d59d0-4737-517a-a781-af0b474da630",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 420.42770008365858,
+            "y": 197.39603111290148
+          },
+          "nodeIndex": "Fact - Stage Exits",
+          "nodeLineageTag": "1afccaeb-d1c2-5746-a5a5-3aa783f01689",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {},
+          "nodeIndex": "_Measures",
+          "nodeLineageTag": "2753d293-87ce-566e-a45d-b58af606aa68",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {},
+          "nodeIndex": "Dimension - Team Filter",
+          "nodeLineageTag": "05c48348-df69-5695-8536-7a085632b08b",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 70,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}
