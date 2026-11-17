@@ -1,17 +1,16 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "d07c28c1115b6f5168e7",
   "position": {
     "x": 1318,
     "y": 892,
-    "z": 1000,
-    "width": 486,
+    "z": 7000,
     "height": 80,
-    "tabOrder": 1000
+    "width": 486,
+    "tabOrder": 7000
   },
   "visual": {
     "visualType": "image",
-    "drillFilterOtherVisuals": true,
     "objects": {
       "image": [
         {
@@ -125,6 +124,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

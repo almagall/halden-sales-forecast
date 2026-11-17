@@ -27,6 +27,11 @@ ICONS = {
     "spark": '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6" fill="none" stroke-width="2"/>',
     "alert": '<circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2"/><path d="M12 7.5v5.5" fill="none" stroke-width="2.2"/><circle cx="12" cy="16.3" r="1.2"/>',
     "down": '<path d="M3.5 7.5l5.5 5.5 4-4 7.5 7.5" fill="none" stroke-width="2.2"/><path d="M15 16.5h5.5V11" fill="none" stroke-width="2.2"/>',
+    "trophy": '<path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="none" stroke-width="2"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8" fill="none" stroke-width="2"/>',
+    "clock": '<circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2"/><path d="M12 7v5l3.5 2" fill="none" stroke-width="2"/>',
+    "tag": '<path d="M3.5 12V4h8l9 9-8 8z" fill="none" stroke-width="2"/><circle cx="8" cy="8" r="1.5"/>',
+    "plus": '<circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2"/><path d="M12 8v8M8 12h8" fill="none" stroke-width="2.2"/>',
+    "x": '<circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2"/><path d="M9 9l6 6M15 9l-6 6" fill="none" stroke-width="2.2"/>',
     "flag": '<path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke-width="2"/>',
 }
 NAV = [("grid", "Forecast"), ("risk", "Deal risk"), ("funnel", "Conversion"), ("users", "Rep coaching"), ("shield", "Model trust")]
@@ -114,7 +119,21 @@ def risk_bg():
     return body
 
 
-PAGES = {"bg_forecast.png": forecast_bg, "bg_risk.png": risk_bg}
+def conversion_bg():
+    body = frame("funnel", "Conversion", "Where are deals leaking?", "Conversion", [(680, 270), (964, 116)])
+    body += kpi_strip([("trophy", "Win rate (QTD)"), ("clock", "Median cycle (won)"), ("tag", "Avg won deal (QTD)"),
+                       ("plus", "New pipeline (QTD)"), ("x", "Deals lost (QTD)")])
+    body += panel(86, 356, 600, 642, "Stage conversion", "How many of every 100 qualified deals reach each stage, quarter to date",
+                  '<div class="a pt" style="left:36px;top:400px">Sales cycle</div>'
+                  '<div class="a ps" style="left:36px;top:430px">Days from created to won, won deals in the last 4 quarters</div>')
+    body += panel(718, 356, 532, 642, "Why deals are lost", "Lost deals by reason and the stage they reached, quarter to date")
+    body += panel(1282, 356, 552, 642, "Lead sources", "Where new deals come from, and how each converts",
+                  '<div class="a pt" style="left:36px;top:386px">What a new deal is worth</div>'
+                  '<div class="a ps" style="left:36px;top:414px">Win rate × average won deal, last 4 quarters</div>')
+    return body
+
+
+PAGES = {"bg_forecast.png": forecast_bg, "bg_risk.png": risk_bg, "bg_conversion.png": conversion_bg}
 
 
 def render(out_dir: Path):

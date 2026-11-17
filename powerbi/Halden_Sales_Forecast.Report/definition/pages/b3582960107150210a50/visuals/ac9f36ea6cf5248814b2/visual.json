@@ -3,10 +3,10 @@
   "name": "ac9f36ea6cf5248814b2",
   "position": {
     "x": 1504.4,
-    "y": 212,
+    "y": 207,
     "z": 1000,
     "width": 309,
-    "height": 62,
+    "height": 70,
     "tabOrder": 1000
   },
   "visual": {
@@ -73,6 +73,19 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "wordWrap": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
                 }
               }
             }

@@ -393,6 +393,7 @@ RETURN IF ( NOT ISEMPTY ( _teams ), "data:image/svg+xml;utf8,<svg xmlns='http://
 
 # page modules register their measures into the same table
 from . import measures_risk  # noqa: E402,F401
+from . import measures_conv  # noqa: E402,F401
 
 
 def tmdl() -> str:

@@ -4,10 +4,10 @@
   "position": {
     "x": 790,
     "y": 86,
-    "z": 3000,
+    "z": 18000,
     "height": 44,
     "width": 152,
-    "tabOrder": 3000
+    "tabOrder": 18000
   },
   "visual": {
     "visualType": "slicer",
@@ -162,7 +162,7 @@
                           [
                             {
                               "Literal": {
-                                "Value": "'Nov 09, 2026'"
+                                "Value": "'Nov 16, 2026'"
                               }
                             }
                           ]

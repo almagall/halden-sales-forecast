@@ -134,16 +134,19 @@ def visual(page, key, vtype, x, y, w, h, query=None, objects=None, container=Non
     }
 
 
-def card(page, key, x, y, w, h, measure, size=28, color_measure=None, bold=True, font="Segoe UI Semibold", millions=False):
+def card(page, key, x, y, w, h, measure, size=28, color_measure=None, bold=True, font="Segoe UI Semibold", millions=False,
+         units=None):
     labels = {"fontSize": lit(size), "fontFamily": lit(font)}
-    if millions:
-        labels["labelDisplayUnits"] = lit(1000000)
-        labels["labelPrecision"] = lint(2)
+    if millions or units:
+        labels["labelDisplayUnits"] = lit(units or 1000000)
+        labels["labelPrecision"] = lint(2 if (units or 1000000) == 1000000 else 1)
     if color_measure:
         labels["color"] = {"solid": {"color": {"expr": measure_ref(color_measure)}}}
     else:
         labels["color"] = color(INK if bold else MUTED)
-    objects = {"labels": [{"properties": labels}], "categoryLabels": [{"properties": {"show": lit(False)}}]}
+    # word wrap on: the card then lays the value out with full line height, so descenders (the y in "days") aren't clipped
+    objects = {"labels": [{"properties": labels}], "categoryLabels": [{"properties": {"show": lit(False)}}],
+               "wordWrap": [{"properties": {"show": lit(True)}}]}
     return visual(page, key, "card", x, y, w, h, {"Values": {"projections": [m(measure)]}}, objects)
 
 
@@ -209,12 +212,18 @@ def header(page):
     ]
 
 
-def kpi_cells(page, cells, money):
-    """Five KPI values + notes; cells = [(value measure, note measure, note color measure or None)]."""
+def kpi_cells(page, cells, money, thousands=(), images=None):
+    """Five KPI values + notes; cells = [(value measure, note measure, note color measure or None)].
+    images = {value measure: SVG measure} draws that value as an image (same look) where the card would clip it."""
     vs = []
+    images = images or {}
     for i, (value, note, col) in enumerate(cells):
         x = 86 + i * 349.6
-        vs.append(card(page, f"kpi{i}", x + 20, 212, 309, 62, value, 28, millions=value in money))
+        if value in images:
+            vs.append(image(page, f"kpi{i}", x + 20, 207, 309, 70, images[value]))
+        else:
+            vs.append(card(page, f"kpi{i}", x + 20, 207, 309, 70, value, 28, millions=value in money,
+                           units=1000 if value in thousands else None))
         vs.append(card(page, f"kpi{i}note", x + 20, 276, 309, 48, note, 11, color_measure=col, bold=False, font="Segoe UI"))
     return vs
 
@@ -353,9 +362,31 @@ def risk_page(page):
     return vs
 
 
+def conversion_page(page):
+    """Conversion: where are deals leaking? Coordinates match conversion_bg() in backgrounds.py."""
+    vs = header(page)
+    cells = [
+        ("Conv Win Rate QTD", "Conv Win Rate Note", "Color Conv Win Rate"),
+        ("Conv Median Cycle QTD", "Conv Cycle Note", "Color Conv Cycle"),
+        ("Conv Avg Won QTD", "Conv Avg Won Note", "Color Conv Avg Won"),
+        ("Conv New Pipeline QTD", "Conv New Pipeline Note", "Color Conv New Pipeline"),
+        ("Conv Lost QTD", "Conv Lost Note", "Color Conv Lost"),
+    ]
+    vs += kpi_cells(page, cells, {"Conv New Pipeline QTD"}, thousands={"Conv Avg Won QTD"},
+                    images={"Conv Median Cycle QTD": "Median Cycle Value SVG"})  # the card clips the y in "days"
+    vs.append(image(page, "funnel", 122, 460, 528, 272, "Stage Funnel SVG"))
+    vs.append(image(page, "cycle", 122, 806, 528, 190, "Sales Cycle SVG"))
+    vs.append(image(page, "lost", 752, 462, 464, 282, "Lost Reasons SVG"))
+    vs.append(image(page, "callout", 752, 764, 464, 200, "Loss Callout SVG"))
+    vs.append(image(page, "sources", 1318, 462, 480, 254, "Lead Sources SVG"))
+    vs.append(image(page, "trend", 1318, 812, 480, 136, "Source Value SVG"))
+    return vs
+
+
 PAGES = {
     "Forecast": {"builder": forecast_page, "bg": "bg_forecast.png"},
     "Deal risk": {"builder": risk_page, "bg": "bg_risk.png"},
+    "Conversion": {"builder": conversion_page, "bg": "bg_conversion.png"},
 }
 
 

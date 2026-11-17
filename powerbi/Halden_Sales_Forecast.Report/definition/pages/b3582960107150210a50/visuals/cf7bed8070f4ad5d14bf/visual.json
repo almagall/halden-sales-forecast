@@ -1,17 +1,16 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "cf7bed8070f4ad5d14bf",
   "position": {
     "x": 108,
     "y": 436,
-    "z": 1000,
-    "width": 1126,
+    "z": 12000,
     "height": 548,
-    "tabOrder": 1000
+    "width": 1126,
+    "tabOrder": 12000
   },
   "visual": {
     "visualType": "lineChart",
-    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
         "Category": {
@@ -29,8 +28,8 @@
               },
               "queryRef": "Fact - Forecast.week_of_quarter",
               "nativeQueryRef": "Week",
-              "displayName": "Week",
-              "active": true
+              "active": true,
+              "displayName": "Week"
             }
           ]
         },
@@ -677,18 +676,6 @@
                     }
                   }
                 },
-                "upperBound": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Trend P90"
-                    }
-                  }
-                },
                 "lowerBound": {
                   "expr": {
                     "Measure": {
@@ -698,6 +685,18 @@
                         }
                       },
                       "Property": "Trend P10"
+                    }
+                  }
+                },
+                "upperBound": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "Trend P90"
                     }
                   }
                 }
@@ -1016,6 +1015,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }
