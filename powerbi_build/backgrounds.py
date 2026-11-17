@@ -34,8 +34,8 @@ ICONS = {
     "x": '<circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2"/><path d="M9 9l6 6M15 9l-6 6" fill="none" stroke-width="2.2"/>',
     "flag": '<path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke-width="2"/>',
 }
-NAV = [("grid", "Forecast"), ("risk", "Deal risk"), ("funnel", "Conversion"), ("users", "Rep coaching"), ("shield", "Model trust")]
-NAV_X = [1500 + i * 64 for i in range(5)]  # icon buttons, 50 px circles
+NAV = [("grid", "Forecast"), ("risk", "Deal risk"), ("funnel", "Conversion"), ("shield", "Model trust")]  # Rep coaching dropped (see docs)
+NAV_X = [1564 + i * 64 for i in range(len(NAV))]  # icon buttons, 50 px circles, right-aligned to the frame
 
 
 def icon(name, col, size=22):

@@ -8,7 +8,9 @@
 
 **Users:** the VP of Sales (Monday forecast call) and the two regional managers (East, West) running deal reviews and 1:1s.
 
-**Purpose:** a forecast they can trust, and the specific deals, stages and reps to act on before the quarter is lost.
+**Purpose:** a forecast they can trust, and the specific deals and stages to act on before the quarter is lost.
+
+**Scope decision (Nov 2026):** four pages (Forecast, Deal risk, Conversion, Model trust) plus the Deal detail drill-through. A Rep coaching page was designed and dropped: it answers a different question (a manager's 1:1) than this report's (the Monday forecast call), and most of its content already lives on Conversion and Deal risk. The one piece that serves the forecast story, commit accuracy by rep, moves to Model trust.
 
 **Rules for every page**
 - Each page answers one question. A visual stays only if it changes a decision.
@@ -79,21 +81,7 @@
 
 ---
 
-## Page 4. Rep coaching: who needs help, and with what?
-
-**Decision:** the focus of each rep's 1:1, based on evidence rather than gut feel.
-
-| Visual | What it shows | Why |
-|---|---|---|
-| Rep matrix (conditional formatting vs team median) | Attainment, win rate, avg deal, cycle days, pipeline coverage, **commit accuracy**, hygiene score | One row per rep; outliers light up |
-| Weakest stage per rep | Each rep's pass rate by stage vs team | Makes coaching specific ("Proposal, not prospecting") |
-| Commit vs actual by rep (finished quarters only) | Rep commit at a chosen week of quarter vs final won | Shows each rep's commit bias in either direction |
-
-**Key measures:** `Attainment %`, `Rep Win Rate`, `Pipeline Coverage`, `Commit Accuracy`, `Hygiene Score`, `Stage Pass Rate vs Team`.
-
----
-
-## Page 5. Model trust: why believe the forecast?
+## Page 4. Model trust: why believe the forecast?
 
 **Decision:** whether leadership should run the quarter on the model's number, and whether the model still deserves that trust.
 
@@ -103,6 +91,7 @@
 | Calibration (predicted vs actual win rate by probability bucket, out-of-sample scores of resolved deals) | Does "70%" mean 70%? | Trust in each deal score |
 | Model health trend (by week) | Share of features drifting, lead-source PSI, accuracy on closed deals vs training | Shows the model watching itself |
 | Model history (table) | Version, type, trained, reason (scheduled / drift), promoted, holdout Brier | Retraining is visible and audited |
+| Rep commit accuracy (finished quarters) | Each rep's commit at the same point in the quarter vs what closed | Shows how much to discount each rep's commit when comparing it with the model |
 
 **Key measures:** `Forecast Error %`, `Weeks Within 10% of Actual` (per method and finished quarter: how early each method's forecast came within ±10% and stayed there), `Calibration Gap`, `Drift Share`, `Lead Source PSI`, `Brier Ratio`.
 
@@ -119,11 +108,11 @@
 | `rpt_forecast_weekly` | quarter × week × method (+ team) | Page 1, 5 |
 | `rpt_open_deals` | deal (latest week) with scores, top 3 reasons, flags, WoW change | Page 2 |
 | `rpt_deal_history` | deal × week | Deal detail |
-| `rpt_stage_transitions` | stage exit | Page 3, 4 |
-| `rpt_deals` | deal (all, incl. closed) | Page 3, 4 |
+| `rpt_stage_transitions` | stage exit | Page 3 |
+| `rpt_deals` | deal (all, incl. closed) | Page 3 |
 | `rpt_rep_quarter` | rep × quarter × week (quota, won to date, commit) | Page 1, 4 |
-| `rpt_backtest`, `rpt_calibration` | quarter × method; probability bucket | Page 5 |
-| `rpt_model_health`, `rpt_model_versions` | week; version | Page 5 |
+| `rpt_backtest`, `rpt_calibration` | quarter × method; probability bucket | Page 4 |
+| `rpt_model_health`, `rpt_model_versions` | week; version | Page 4 |
 
 Import mode, refreshed manually in Desktop after the Monday run.
 
@@ -149,6 +138,6 @@ Lead-count vanity cards, pies, maps, industry breakdowns that don't drive a deci
 
 ## Open questions for review
 
-1. Keep page 5 as its own page, or fold the backtest into page 1? (Recommended: its own page.)
+1. Keep Model trust (page 4) as its own page, or fold the backtest into page 1? (Recommended: its own page.)
 2. Team-level forecast (option 3 above): build per-team simulation, or keep the forecast company-level?
 3. ~~Theme~~ **Decided:** "Sky": light floating-window layout, blue `#2F7FEA` and sky `#38BDF8` accents, coral `#E8607A` for risk, teal `#1FB394` for good. Page frame is a background image; ring, dot meters, stepper and delta arrows are DAX SVG measures in native visuals. The dark "Glacier" design (`docs/design/glacier-*.png`) is kept for a future report.
