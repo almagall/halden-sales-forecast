@@ -65,6 +65,11 @@
       "type": "RegisteredResources",
       "items": [
         {
+          "name": "bg_accuracy.png",
+          "path": "bg_accuracy.png",
+          "type": "Image"
+        },
+        {
           "name": "bg_conversion.png",
           "path": "bg_conversion.png",
           "type": "Image"

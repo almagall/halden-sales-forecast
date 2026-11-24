@@ -10,7 +10,7 @@
 
 **Purpose:** a forecast they can trust, and the specific deals and stages to act on before the quarter is lost.
 
-**Scope decision (Nov 2026):** four pages (Forecast, Deal risk, Conversion, Model trust) plus the Deal detail drill-through. A Rep coaching page was designed and dropped: it answers a different question (a manager's 1:1) than this report's (the Monday forecast call), and most of its content already lives on Conversion and Deal risk. The one piece that serves the forecast story, commit accuracy by rep, moves to Model trust.
+**Scope decision (Nov 2026):** four pages (Forecast, Deal risk, Conversion, Accuracy) plus the Deal detail drill-through. A Rep coaching page was designed and dropped: it answers a different question (a manager's 1:1) than this report's (the Monday forecast call), and most of its content already lives on Conversion and Deal risk. The one piece that serves the forecast story, commit accuracy by rep, moves to Accuracy.
 
 **Rules for every page**
 - Each page answers one question. A visual stays only if it changes a decision.
@@ -81,7 +81,9 @@
 
 ---
 
-## Page 4. Model trust: why believe the forecast?
+## Page 4. Accuracy: can we trust the forecast?
+
+Named "Accuracy" (not "Model trust") so the nav reads in the audience's words; the subtitle covers the health check.
 
 **Decision:** whether leadership should run the quarter on the model's number, and whether the model still deserves that trust.
 
@@ -138,6 +140,6 @@ Lead-count vanity cards, pies, maps, industry breakdowns that don't drive a deci
 
 ## Open questions for review
 
-1. Keep Model trust (page 4) as its own page, or fold the backtest into page 1? (Recommended: its own page.)
+1. Keep Accuracy (page 4) as its own page, or fold the backtest into page 1? (Recommended: its own page.)
 2. Team-level forecast (option 3 above): build per-team simulation, or keep the forecast company-level?
 3. ~~Theme~~ **Decided:** "Sky": light floating-window layout, blue `#2F7FEA` and sky `#38BDF8` accents, coral `#E8607A` for risk, teal `#1FB394` for good. Page frame is a background image; ring, dot meters, stepper and delta arrows are DAX SVG measures in native visuals. The dark "Glacier" design (`docs/design/glacier-*.png`) is kept for a future report.

@@ -383,10 +383,29 @@ def conversion_page(page):
     return vs
 
 
+def accuracy_page(page):
+    """Accuracy: can we trust the forecast? Coordinates match accuracy_bg() in backgrounds.py."""
+    vs = header(page)
+    cells = [
+        ("Acc Model Error", "Acc Model Error Note", None),
+        ("Acc Within 10", "Acc Within 10 Note", None),
+        ("Acc Calibration Gap", "Acc Calibration Note", None),
+        ("Acc Retrain Due", "Acc Retrain Note", None),
+        ("Acc Model In Use", "Acc Model Note", None),
+    ]
+    vs += kpi_cells(page, cells, set())
+    vs.append(image(page, "methods", 122, 444, 1004, 245, "Acc Method Error SVG"))
+    vs.append(image(page, "calibration", 1214, 440, 600, 250, "Acc Calibration SVG"))
+    vs.append(image(page, "health", 122, 790, 1000, 170, "Acc Health SVG"))
+    vs.append(image(page, "commits", 1216, 796, 540, 188, "Acc Rep Commit SVG"))
+    return vs
+
+
 PAGES = {
     "Forecast": {"builder": forecast_page, "bg": "bg_forecast.png"},
     "Deal risk": {"builder": risk_page, "bg": "bg_risk.png"},
     "Conversion": {"builder": conversion_page, "bg": "bg_conversion.png"},
+    "Accuracy": {"builder": accuracy_page, "bg": "bg_accuracy.png"},
 }
 
 

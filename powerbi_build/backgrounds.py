@@ -34,7 +34,7 @@ ICONS = {
     "x": '<circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2"/><path d="M9 9l6 6M15 9l-6 6" fill="none" stroke-width="2.2"/>',
     "flag": '<path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke-width="2"/>',
 }
-NAV = [("grid", "Forecast"), ("risk", "Deal risk"), ("funnel", "Conversion"), ("shield", "Model trust")]  # Rep coaching dropped (see docs)
+NAV = [("grid", "Forecast"), ("risk", "Deal risk"), ("funnel", "Conversion"), ("shield", "Accuracy")]  # Rep coaching dropped (see docs)
 NAV_X = [1564 + i * 64 for i in range(len(NAV))]  # icon buttons, 50 px circles, right-aligned to the frame
 
 
@@ -133,7 +133,19 @@ def conversion_bg():
     return body
 
 
-PAGES = {"bg_forecast.png": forecast_bg, "bg_risk.png": risk_bg, "bg_conversion.png": conversion_bg}
+def accuracy_bg():
+    body = frame("shield", "Accuracy", "Can we trust the forecast?", "Accuracy", [(680, 270), (964, 116)])
+    body += kpi_strip([("target", "Typical model error"), ("check", "Weeks within ±10%"), ("layers", "Calibration gap (50%+)"),
+                       ("alert", "Retrain due"), ("shield", "Model in use")])
+    body += panel(86, 356, 1074, 334, "Forecast error by method",
+                  "Average error by week of quarter, quarters finished before this week · lower is better")
+    body += panel(1180, 356, 654, 334, "Calibration", "Model’s chance vs how often deals won, finished quarters · company-wide")
+    body += panel(86, 706, 1074, 292, "Model health", "Weekly checks that trigger a retrain · company-wide")
+    body += panel(1180, 706, 654, 292, "Rep commit bias", "Commit at this point vs what closed, last 4 quarters · red = 25%+ off")
+    return body
+
+
+PAGES = {"bg_forecast.png": forecast_bg, "bg_risk.png": risk_bg, "bg_conversion.png": conversion_bg, "bg_accuracy.png": accuracy_bg}
 
 
 def render(out_dir: Path):

@@ -578,9 +578,9 @@ table _Measures
 			        & _big & "</text>"
 			        & "<text x='100' y='132' text-anchor='middle' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>" & _cap & "</text></svg>"
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Visuals
 		lineageTag: b2f0f167-318c-59ee-b214-676d39ca15f3
-		dataCategory: ImageUrl
 
 	measure 'Quarter Stepper SVG' =
 			VAR _current = [Selected Week of Quarter]
@@ -612,9 +612,9 @@ table _Measures
 			        & "<text x='" & FORMAT ( _xNow, "0.0" ) & "' y='54' font-family='Segoe UI' font-size='12' fill='rgb(21,35,59)' text-anchor='middle'>W" & _current & "</text>"
 			        & "<text x='466' y='54' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)' text-anchor='end'>W" & _total & "</text></svg>"
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Visuals
 		lineageTag: 98edc315-984e-5eeb-81ad-d35630d4b4e7
-		dataCategory: ImageUrl
 
 	measure 'Team Dots SVG' =
 			VAR _p = [Forecast % of Quota]
@@ -632,9 +632,9 @@ table _Measures
 			RETURN
 			    IF ( NOT ISBLANK ( _p ), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 290 20'>" & _dots & "</svg>" )
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Visuals
 		lineageTag: 7c1d28e4-bce1-518f-8830-95e52073800e
-		dataCategory: ImageUrl
 
 	measure 'Outlook Note SVG' =
 			VAR _txt = "as of week " & [Selected Week of Quarter] & "  ·  " & [Model Version Label]
@@ -643,9 +643,45 @@ table _Measures
 			        & "<text x='298' y='20' text-anchor='end' font-family='Segoe UI' font-style='italic' font-size='13' fill='rgb(107,122,146)'>"
 			        & _txt & "</text></svg>"
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Visuals
 		lineageTag: 113aed86-d943-50d9-8150-09d5ce28ebe9
+
+	measure 'Forecast Mix SVG' =
+			-- where the expected total comes from: already won + open deals + deals not created yet.
+			-- Layered rounded bars give rounded outer ends with square joins between segments.
+			VAR _won = [Won to Date]
+			VAR _open = [Expected from Open Deals]
+			VAR _new = [Expected from New Deals]
+			VAR _tot = _won + _open + _new
+			VAR _x1 = 486 * DIVIDE ( _won, _tot )
+			VAR _x2 = 486 * DIVIDE ( _won + _open, _tot )
+			VAR _s1 = FORMAT ( _x1, "0.0" )
+			VAR _s2 = FORMAT ( _x2, "0.0" )
+			VAR _mid = FORMAT ( MIN ( MAX ( ( _x1 + _x2 ) / 2, 150 ), 336 ), "0.0" )
+			RETURN
+			    IF (
+			        _tot > 0 && NOT ISBLANK ( _open ),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 486 80'>"
+			            & "<rect x='0' y='14' width='486' height='22' rx='11' fill='rgb(185,198,216)'/>"
+			            & "<rect x='0' y='14' width='" & _s2 & "' height='22' rx='11' fill='rgb(56,189,248)'/>"
+			            & "<rect x='" & FORMAT ( MAX ( _x2 - 11, 0 ), "0.0" ) & "' y='14' width='11' height='22' fill='rgb(56,189,248)'/>"
+			            & "<rect x='0' y='14' width='" & _s1 & "' height='22' rx='11' fill='rgb(47,127,234)'/>"
+			            & "<rect x='" & FORMAT ( MAX ( _x1 - 11, 0 ), "0.0" ) & "' y='14' width='11' height='22' fill='rgb(47,127,234)'/>"
+			            & "<rect x='" & FORMAT ( _x1 - 1.5, "0.0" ) & "' y='12' width='3' height='26' fill='white'/>"
+			            & "<rect x='" & FORMAT ( _x2 - 1.5, "0.0" ) & "' y='12' width='3' height='26' fill='white'/>"
+			            & "<text x='" & "0" & "' y='64' text-anchor='start' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>Won "
+			            & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _won / 1000000, "$#,0.00" ) & "M</tspan></text>"
+			            & "<text x='" & _mid & "' y='64' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>Open "
+			            & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _open / 1000000, "$#,0.00" ) & "M</tspan></text>"
+			            & "<text x='" & "486" & "' y='64' text-anchor='end' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>New "
+			            & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _new / 1000000, "$#,0.00" ) & "M</tspan></text>"
+			            & "</svg>"
+			    )
+		formatString: General
 		dataCategory: ImageUrl
+		displayFolder: Visuals
+		lineageTag: 53473a80-6c24-5010-8e94-767ed1cfed57
 
 	measure 'Range Ladder SVG' =
 			VAR _rows = { ( "P90", [Forecast P90], 0 ), ( "P50", [Forecast P50], 1 ), ( "P10", [Forecast P10], 2 ) }
@@ -669,9 +705,9 @@ table _Measures
 			            & "<line x1='12' x2='12' y1='26' y2='118' stroke='rgb(226,233,243)' stroke-width='3'/>" & _body & "</svg>"
 			    )
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Visuals
 		lineageTag: 6b2c66fa-ec12-56df-8e4a-761e95746146
-		dataCategory: ImageUrl
 
 	measure 'Team Bars SVG' =
 			VAR _week = [Selected Week]
@@ -713,45 +749,9 @@ table _Measures
 			    )
 			RETURN IF ( NOT ISEMPTY ( _teams ), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 486 100'>" & _body & "</svg>" )
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Visuals
 		lineageTag: f1dd5b8b-2e9b-53bc-8896-d55cf1119972
-		dataCategory: ImageUrl
-
-	measure 'Forecast Mix SVG' =
-			-- where the expected total comes from: already won + open deals + deals not created yet.
-			-- Layered rounded bars give rounded outer ends with square joins between segments.
-			VAR _won = [Won to Date]
-			VAR _open = [Expected from Open Deals]
-			VAR _new = [Expected from New Deals]
-			VAR _tot = _won + _open + _new
-			VAR _x1 = 486 * DIVIDE ( _won, _tot )
-			VAR _x2 = 486 * DIVIDE ( _won + _open, _tot )
-			VAR _s1 = FORMAT ( _x1, "0.0" )
-			VAR _s2 = FORMAT ( _x2, "0.0" )
-			VAR _mid = FORMAT ( MIN ( MAX ( ( _x1 + _x2 ) / 2, 150 ), 336 ), "0.0" )
-			RETURN
-			    IF (
-			        _tot > 0 && NOT ISBLANK ( _open ),
-			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 486 80'>"
-			            & "<rect x='0' y='14' width='486' height='22' rx='11' fill='rgb(185,198,216)'/>"
-			            & "<rect x='0' y='14' width='" & _s2 & "' height='22' rx='11' fill='rgb(56,189,248)'/>"
-			            & "<rect x='" & FORMAT ( MAX ( _x2 - 11, 0 ), "0.0" ) & "' y='14' width='11' height='22' fill='rgb(56,189,248)'/>"
-			            & "<rect x='0' y='14' width='" & _s1 & "' height='22' rx='11' fill='rgb(47,127,234)'/>"
-			            & "<rect x='" & FORMAT ( MAX ( _x1 - 11, 0 ), "0.0" ) & "' y='14' width='11' height='22' fill='rgb(47,127,234)'/>"
-			            & "<rect x='" & FORMAT ( _x1 - 1.5, "0.0" ) & "' y='12' width='3' height='26' fill='white'/>"
-			            & "<rect x='" & FORMAT ( _x2 - 1.5, "0.0" ) & "' y='12' width='3' height='26' fill='white'/>"
-			            & "<text x='" & "0" & "' y='64' text-anchor='start' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>Won "
-			            & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _won / 1000000, "$#,0.00" ) & "M</tspan></text>"
-			            & "<text x='" & _mid & "' y='64' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>Open "
-			            & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _open / 1000000, "$#,0.00" ) & "M</tspan></text>"
-			            & "<text x='" & "486" & "' y='64' text-anchor='end' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>New "
-			            & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _new / 1000000, "$#,0.00" ) & "M</tspan></text>"
-			            & "</svg>"
-			    )
-		formatString: General
-		displayFolder: Visuals
-		lineageTag: 53473a80-6c24-5010-8e94-767ed1cfed57
-		dataCategory: ImageUrl
 
 	measure 'Risk Dated Deals' =
 			VAR _week = [Selected Week]
@@ -1083,9 +1083,9 @@ table _Measures
 			    )
 			RETURN IF ( NOT ISBLANK ( _p ), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 132 12'>" & _dots & "</svg>" )
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Deal risk
 		lineageTag: 9874a40e-b5c2-559b-9668-9c8decbf2543
-		dataCategory: ImageUrl
 
 	measure 'Review Trend SVG' =
 			-- this deal's win chance over the last 6 weeks up to the selected week, within the selected quarter only
@@ -1123,9 +1123,9 @@ table _Measures
 			            & "<circle cx='100' cy='" & _lastY & "' r='3.2' fill='rgb(47,127,234)'/></svg>"
 			    )
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Deal risk
 		lineageTag: 0b61f2cb-1c4b-5e4b-8448-bb0e072dcf9f
-		dataCategory: ImageUrl
 
 	measure 'Stage Expect SVG' =
 			-- every open stage from 'Dimension - Stage' (no stage names written here), in stage order
@@ -1169,9 +1169,9 @@ table _Measures
 			            & "<text x='149' y='" & ( _ly + 11 ) & "' font-family='Segoe UI' font-size='12.5' fill='rgb(107,122,146)'>Dated this quarter</text></svg>"
 			    )
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Deal risk
 		lineageTag: 453ad96e-ee45-52e5-8234-22204dcceeb4
-		dataCategory: ImageUrl
 
 	measure 'Hygiene Bars SVG' =
 			-- one bar per hygiene flag, longest first
@@ -1197,9 +1197,9 @@ table _Measures
 			    )
 			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 474 176'>" & _body & "</svg>"
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Deal risk
 		lineageTag: 6b0a26e8-3b47-5fbe-9384-9c3efcb84995
-		dataCategory: ImageUrl
 
 	measure 'Conv Win Rate QTD' =
 			VAR _week = [Selected Week]
@@ -1266,9 +1266,9 @@ table _Measures
 			    & "<text x='154.5' y='48' text-anchor='middle' font-family='Segoe UI' font-size='37.3' font-weight='600' fill='rgb(21,35,59)'>"
 			    & IF ( ISBLANK ( _v ), "–", FORMAT ( _v, "0" ) & " days" ) & "</text></svg>"
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: d9ac7cee-f5ef-5f27-96ff-21fe04730cff
-		dataCategory: ImageUrl
 
 	measure 'Conv Median Cycle Usual' =
 			VAR _week = [Selected Week]
@@ -1549,9 +1549,9 @@ table _Measures
 			            & "Faint = lost at that step · change vs the same point in the last 4 quarters · red when 5+ points below</text></svg>"
 			    )
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: 85ff1d3c-b190-55fc-99bc-c29c983e207d
-		dataCategory: ImageUrl
 
 	measure 'Sales Cycle SVG' =
 			VAR _week = [Selected Week]
@@ -1625,9 +1625,9 @@ table _Measures
 			        & "<text x='528' y='12' text-anchor='end' font-family='Segoe UI' font-size='11.5' fill='rgb(107,122,146)'>Median days to win</text>"
 			        & _body & _axis & "</svg>" )
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: c6d0775b-0aa0-5bd2-921e-a1e2ae945ecc
-		dataCategory: ImageUrl
 
 	measure 'Lost Reasons SVG' =
 			VAR _week = [Selected Week]
@@ -1723,9 +1723,9 @@ table _Measures
 			            & FORMAT ( _grand, "#,0" ) & "</text></svg>"
 			    )
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: 52f94eba-be02-5e39-9634-fe8b07232242
-		dataCategory: ImageUrl
 
 	measure 'Loss Callout SVG' =
 			VAR _week = [Selected Week]
@@ -1766,9 +1766,9 @@ table _Measures
 			            & "</svg>"
 			    )
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: 095fd918-bed1-5c69-a36e-e0fc5200f641
-		dataCategory: ImageUrl
 
 	measure 'Lead Sources SVG' =
 			VAR _week = [Selected Week]
@@ -1819,9 +1819,9 @@ table _Measures
 			        & "<text x='390' y='12' text-anchor='end' " & _hdr & ">WIN RATE</text><text x='480' y='12' text-anchor='end' " & _hdr & ">AVG WON</text>"
 			        & "<rect x='0' y='22' width='480' height='1' fill='rgb(226,233,243)'/>" & _rows & "</svg>"
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: 303d2d12-0341-5fd8-a4bb-9a24603b675c
-		dataCategory: ImageUrl
 
 	measure 'Segment Win Rate SVG' =
 			VAR _week = [Selected Week]
@@ -1891,9 +1891,407 @@ table _Measures
 			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 " & ( 30 + COUNTROWS ( _ok ) * 42 ) & "'>"
 			        & _legend & _grid & _rows & "</svg>" )
 		formatString: General
+		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: a81d5200-dd99-580e-9f24-6b82cfa8c260
+
+	measure 'Acc Model Error' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			RETURN CALCULATE ( AVERAGE ( 'Fact - Forecast Accuracy'[abs_pct_error] ), 'Fact - Forecast Accuracy'[method] = "Model", 'Fact - Forecast Accuracy'[week_of_quarter] = _wq, KEEPFILTERS ( FILTER ( ALL ( 'Fact - Forecast Accuracy'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Forecast Accuracy'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Forecast Accuracy'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week ) ), 'Fact - Forecast Accuracy'[team] = _team )
+		formatString: 0.0%
+		displayFolder: Accuracy
+		lineageTag: 8ea38633-9662-563b-9b07-3e0328fde2d4
+
+	measure 'Acc Model Error Note' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _t = FILTER ( ADDCOLUMNS (
+			        ALL ( 'Fact - Forecast Accuracy'[method] ),
+			        "@v", CALCULATE ( CALCULATE ( AVERAGE ( 'Fact - Forecast Accuracy'[abs_pct_error] ), 'Fact - Forecast Accuracy'[week_of_quarter] = _wq ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Forecast Accuracy'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Forecast Accuracy'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Forecast Accuracy'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week ) ), 'Fact - Forecast Accuracy'[team] = _team )
+			    ), NOT ISBLANK ( [@v] ) )
+			VAR _mine = MAXX ( FILTER ( _t, 'Fact - Forecast Accuracy'[method] = "Model" ), [@v] )
+			VAR _pos = COUNTROWS ( FILTER ( _t, [@v] < _mine ) ) + 1
+			VAR _n = COUNTROWS ( _t )
+			VAR _other = TOPN ( 1, FILTER ( _t, 'Fact - Forecast Accuracy'[method] <> "Model" ), [@v], ASC )
+			VAR _oname = MAXX ( _other, 'Fact - Forecast Accuracy'[method] )
+			VAR _oval = MAXX ( _other, [@v] )
+			RETURN IF ( ISBLANK ( _mine ), "No finished quarters yet",
+			    "At W" & _wq & " · " & IF ( _pos = 1, "best", IF ( _pos = 2, "2nd best", IF ( _pos = 3, "3rd", "last" ) ) ) & " of " & _n
+			        & " · " & IF ( _pos = 1, "next: ", "" ) & LOWER ( _oname ) & " " & FORMAT ( _oval, "0.0%" ) )
+		formatString: General
+		displayFolder: Accuracy
+		lineageTag: ada67c97-e85f-5d43-b292-77d29b9589f0
+
+	measure 'Acc Within 10' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			RETURN CALCULATE ( AVERAGEX ( 'Fact - Forecast Accuracy', IF ( 'Fact - Forecast Accuracy'[within_10], 1, 0 ) ), 'Fact - Forecast Accuracy'[method] = "Model", KEEPFILTERS ( FILTER ( ALL ( 'Fact - Forecast Accuracy'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Forecast Accuracy'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Forecast Accuracy'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week ) ), 'Fact - Forecast Accuracy'[team] = _team )
+		formatString: 0%
+		displayFolder: Accuracy
+		lineageTag: c1eb1898-f238-5e42-9931-84cefc04af2d
+
+	measure 'Acc Within 10 Note' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _t = FILTER ( ADDCOLUMNS (
+			        ALL ( 'Fact - Forecast Accuracy'[method] ),
+			        "@v", CALCULATE ( AVERAGEX ( 'Fact - Forecast Accuracy', IF ( 'Fact - Forecast Accuracy'[within_10], 1, 0 ) ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Forecast Accuracy'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Forecast Accuracy'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Forecast Accuracy'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week ) ), 'Fact - Forecast Accuracy'[team] = _team )
+			    ), NOT ISBLANK ( [@v] ) )
+			VAR _mine = MAXX ( FILTER ( _t, 'Fact - Forecast Accuracy'[method] = "Model" ), [@v] )
+			VAR _pos = COUNTROWS ( FILTER ( _t, [@v] > _mine ) ) + 1
+			VAR _n = COUNTROWS ( _t )
+			VAR _other = TOPN ( 1, FILTER ( _t, 'Fact - Forecast Accuracy'[method] <> "Model" ), [@v], DESC )
+			RETURN IF ( ISBLANK ( _mine ), "No finished quarters yet",
+			    IF ( _pos = 1, "Best", IF ( _pos = 2, "2nd best", IF ( _pos = 3, "3rd", "Last" ) ) ) & " of " & _n & " · "
+			        & IF ( _pos = 1, "next: ", "best: " ) & LOWER ( MAXX ( _other, 'Fact - Forecast Accuracy'[method] ) ) & " " & FORMAT ( MAXX ( _other, [@v] ), "0%" ) )
+		formatString: General
+		displayFolder: Accuracy
+		lineageTag: 3ce8cf6d-0212-51dc-84f5-258d7906c241
+
+	measure 'Acc Calibration Gap' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _t = CALCULATETABLE ( 'Fact - Calibration', KEEPFILTERS ( FILTER ( ALL ( 'Fact - Calibration'[quarter_end] ), 'Fact - Calibration'[quarter_end] < _week ) ), 'Fact - Calibration'[avg_predicted] >= 0.5 )
+			VAR _n = SUMX ( _t, 'Fact - Calibration'[deals] )
+			RETURN IF ( _n > 0, DIVIDE ( SUMX ( _t, 'Fact - Calibration'[deals] * ( 'Fact - Calibration'[actual_rate] - 'Fact - Calibration'[avg_predicted] ) ), _n ) * 100 )
+		formatString: +0" pts";-0" pts";0" pts"
+		displayFolder: Accuracy
+		lineageTag: c5827d99-4a8a-5280-9b1c-544b04c490e0
+
+	measure 'Acc Calibration Note' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _g = [Acc Calibration Gap]
+			RETURN SWITCH ( TRUE (), ISBLANK ( _g ), "No finished quarters yet",
+			    ROUND ( _g, 0 ) > 0, "Likely deals win more often than scored",
+			    ROUND ( _g, 0 ) < 0, "Likely deals win less often than scored",
+			    "Likely deals win as often as scored" )
+		formatString: General
+		displayFolder: Accuracy
+		lineageTag: 82323c90-48dd-5c1c-a36a-a41e288b2338
+
+	measure 'Acc Retrain Due' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _hw = CALCULATE ( MAX ( 'Fact - Model Health'[snapshot_week] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] <= _week )
+			RETURN IF ( ISBLANK ( _hw ), "–", IF ( ( CALCULATE ( MAXX ( 'Fact - Model Health', IF ( 'Fact - Model Health'[retrain_due], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw ) = 1 ), "Yes", "No" ) )
+		formatString: General
+		displayFolder: Accuracy
+		lineageTag: ddf4bbab-6adb-5662-b161-df831b14d3de
+
+	measure 'Acc Retrain Note' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _hw = CALCULATE ( MAX ( 'Fact - Model Health'[snapshot_week] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] <= _week )
+			VAR _due = ( CALCULATE ( MAXX ( 'Fact - Model Health', IF ( 'Fact - Model Health'[retrain_due], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw ) = 1 )
+			VAR _left = 4 - CALCULATE ( MAX ( 'Fact - Model Health'[weeks_since_training] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw )
+			RETURN SWITCH ( TRUE (), ISBLANK ( _hw ), "No health check yet",
+			    _due, "Reason: " & CALCULATE ( MAX ( 'Fact - Model Health'[retrain_reason] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw ),
+			    _left <= 1, "Next scheduled retrain in 1 week",
+			    "Next scheduled retrain in " & _left & " weeks" )
+		formatString: General
+		displayFolder: Accuracy
+		lineageTag: c0ffd772-fc64-58d4-85ca-db59f15f8d19
+
+	measure 'Acc Model In Use' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _hw = CALCULATE ( MAX ( 'Fact - Model Health'[snapshot_week] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] <= _week )
+			RETURN IF ( ISBLANK ( _hw ), "–", "v" & CALCULATE ( MAX ( 'Fact - Model Health'[production_version] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw ) )
+		formatString: General
+		displayFolder: Accuracy
+		lineageTag: 2fe49476-cc5a-5878-809e-623027d04636
+
+	measure 'Acc Model Note' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _hw = CALCULATE ( MAX ( 'Fact - Model Health'[snapshot_week] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] <= _week )
+			VAR _v = CALCULATE ( MAX ( 'Fact - Model Health'[production_version] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw )
+			VAR _type = CALCULATE ( MAX ( 'Fact - Model Versions'[model_type] ), REMOVEFILTERS ( 'Fact - Model Versions' ), 'Fact - Model Versions'[version] = _v )
+			VAR _age = CALCULATE ( MAX ( 'Fact - Model Health'[weeks_since_training] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw )
+			RETURN IF ( ISBLANK ( _hw ), "No health check yet",
+			    SWITCH ( _type, "lightgbm", "LightGBM", "logistic", "Logistic regression", _type ) & " · "
+			        & IF ( _age = 0, "trained this week", _age & IF ( _age = 1, " week old", " weeks old" ) ) )
+		formatString: General
+		displayFolder: Accuracy
+		lineageTag: 5faf7ce6-3839-5062-956f-ba18ef36800c
+
+	measure 'Acc Method Error SVG' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			-- average abs % error by week of quarter per method, finished quarters before the selected week
+			VAR _pts =
+			    ADDCOLUMNS (
+			        CALCULATETABLE ( SUMMARIZE ( 'Fact - Forecast Accuracy', 'Fact - Forecast Accuracy'[method], 'Fact - Forecast Accuracy'[week_of_quarter] ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Forecast Accuracy'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Forecast Accuracy'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Forecast Accuracy'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week ) ), 'Fact - Forecast Accuracy'[team] = _team ),
+			        "@e", CALCULATE ( AVERAGE ( 'Fact - Forecast Accuracy'[abs_pct_error] ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Forecast Accuracy'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Forecast Accuracy'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Forecast Accuracy'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week ) ), 'Fact - Forecast Accuracy'[team] = _team )
+			    )
+			VAR _maxwk = MAXX ( _pts, 'Fact - Forecast Accuracy'[week_of_quarter] )
+			VAR _ymax = MIN ( 0.6, MAX ( 0.2, ROUNDUP ( MAXX ( _pts, [@e] ) * 10, 0 ) / 10 ) )
+			VAR _x0 = 50
+			VAR _w = 740
+			VAR _h = 200
+			VAR _grid =
+			    CONCATENATEX ( GENERATESERIES ( 0, ROUND ( _ymax * 10, 0 ) ),
+			        VAR _y = 10 + _h * ( 1 - [Value] / 10 / _ymax )
+			        RETURN "<line x1='" & _x0 & "' x2='" & ( _x0 + _w ) & "' y1='" & FORMAT ( _y, "0.0" ) & "' y2='" & FORMAT ( _y, "0.0" ) & "' stroke='rgb(226,233,243)'/>"
+			            & "<text x='" & ( _x0 - 8 ) & "' y='" & FORMAT ( _y + 4, "0.0" ) & "' text-anchor='end' font-family='Segoe UI' font-size='11' fill='rgb(107,122,146)'>" & [Value] * 10 & "%</text>", "" )
+			VAR _xlab =
+			    CONCATENATEX ( FILTER ( GENERATESERIES ( 1, _maxwk ), MOD ( [Value], 2 ) = 1 ),
+			        "<text x='" & FORMAT ( _x0 + _w * ( [Value] - 1 ) / ( _maxwk - 1 ), "0.0" ) & "' y='" & ( 10 + _h + 18 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='11' fill='rgb(107,122,146)'>W" & [Value] & "</text>", "" )
+			VAR _xw = _x0 + _w * ( _wq - 1 ) / ( _maxwk - 1 )
+			VAR _mark =
+			    "<line x1='" & FORMAT ( _xw, "0.0" ) & "' x2='" & FORMAT ( _xw, "0.0" ) & "' y1='4' y2='" & ( 10 + _h ) & "' stroke='rgb(21,35,59)' stroke-dasharray='3 3'/>"
+			        & "<text x='" & FORMAT ( _xw + 6, "0.0" ) & "' y='14' font-family='Segoe UI' font-size='11.5' font-weight='600' fill='rgb(21,35,59)'>This week (W" & _wq & ")</text>"
+			VAR _methods = ADDCOLUMNS ( DISTINCT ( SELECTCOLUMNS ( _pts, "@m", 'Fact - Forecast Accuracy'[method] ) ),
+			    "@ord", SWITCH ( [@m], "Historical rates", 1, "CRM stage %", 2, "Rep commit", 3, "Model", 4, 0 ),
+			    "@col", SWITCH ( [@m], "Model", "rgb(47,127,234)", "Rep commit", "rgb(233,162,59)", "CRM stage %", "rgb(124,139,161)", "rgb(205,214,228)" ) )
+			VAR _lines =
+			    CONCATENATEX ( _methods,
+			        VAR _m = [@m]
+			        VAR _c = [@col]
+			        VAR _mine = FILTER ( _pts, 'Fact - Forecast Accuracy'[method] = _m )
+			        VAR _ev = MAXX ( FILTER ( _mine, 'Fact - Forecast Accuracy'[week_of_quarter] = _wq ), [@e] )
+			        RETURN
+			            "<polyline points='"
+			                & CONCATENATEX ( _mine, FORMAT ( _x0 + _w * ( 'Fact - Forecast Accuracy'[week_of_quarter] - 1 ) / ( _maxwk - 1 ), "0.0" ) & "," & FORMAT ( 10 + _h * ( 1 - [@e] / _ymax ), "0.0" ), " ", 'Fact - Forecast Accuracy'[week_of_quarter], ASC )
+			                & "' fill='none' stroke='" & _c & "' stroke-width='" & SWITCH ( _m, "Model", "3.5", "Historical rates", "1.5", "2.2" ) & "'"
+			                & IF ( _m = "Historical rates", " stroke-dasharray='4 4'", "" ) & " stroke-linejoin='round' stroke-linecap='round'/>"
+			                & IF ( NOT ISBLANK ( _ev ), "<circle cx='" & FORMAT ( _xw, "0.0" ) & "' cy='" & FORMAT ( 10 + _h * ( 1 - _ev / _ymax ), "0.0" ) & "' r='" & IF ( _m = "Model", 5, 4 ) & "' fill='" & _c & "'/>" ),
+			        "", [@ord], ASC )
+			VAR _rank = ADDCOLUMNS ( _methods,
+			    "@ev", VAR _mm = [@m] RETURN MAXX ( FILTER ( _pts, 'Fact - Forecast Accuracy'[method] = _mm && 'Fact - Forecast Accuracy'[week_of_quarter] = _wq ), [@e] ),
+			    "@wi", VAR _mm = [@m] RETURN CALCULATE ( AVERAGEX ( 'Fact - Forecast Accuracy', IF ( 'Fact - Forecast Accuracy'[within_10], 1, 0 ) ), 'Fact - Forecast Accuracy'[method] = _mm, KEEPFILTERS ( FILTER ( ALL ( 'Fact - Forecast Accuracy'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Forecast Accuracy'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Forecast Accuracy'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week ) ), 'Fact - Forecast Accuracy'[team] = _team ) )
+			VAR _list =
+			    CONCATENATEX ( _rank,
+			        VAR _ev = [@ev]
+			        VAR _o = [@ord]
+			        VAR _i = COUNTROWS ( FILTER ( _rank, [@ev] < _ev || ( [@ev] = _ev && [@ord] > _o ) ) )
+			        VAR _y = 22 + _i * 46
+			        RETURN
+			            "<rect x='830' y='" & ( _y - 9 ) & "' width='10' height='10' rx='3' fill='" & [@col] & "'/>"
+			                & "<text x='846' y='" & _y & "' font-family='Segoe UI' font-size='13' fill='rgb(21,35,59)'>" & [@m] & "</text>"
+			                & "<text x='1000' y='" & _y & "' text-anchor='end' font-family='Segoe UI' font-size='15' font-weight='600' fill='rgb(21,35,59)'>" & IF ( ISBLANK ( _ev ), "–", FORMAT ( _ev, "0.0%" ) ) & "</text>"
+			                & "<text x='846' y='" & ( _y + 17 ) & "' font-family='Segoe UI' font-size='11.5' fill='rgb(107,122,146)'>within ±10% in " & FORMAT ( [@wi], "0%" ) & " of weeks</text>",
+			        "" )
+			RETURN IF ( NOT ISEMPTY ( _pts ) && _maxwk > 1,
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -14 1040 254'>"
+			        & "<text x='830' y='-4' font-family='Segoe UI' font-size='11' font-weight='600' letter-spacing='0.8' fill='rgb(107,122,146)'>ERROR AT W" & _wq & "</text>"
+			        & _grid & _xlab & _mark & _lines & _list & "</svg>",
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1040 254'><text x='520' y='120' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>No finished quarters before this week</text></svg>" )
+		formatString: General
 		dataCategory: ImageUrl
+		displayFolder: Accuracy
+		lineageTag: 479071d4-f51d-5a97-b517-82461df82fd6
+
+	measure 'Acc Calibration SVG' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			-- model's chance vs actual win rate by 10-pt bucket, out-of-sample scores, quarters finished before the selected week
+			-- buckets with under 100 deals are left out; call-outs = lowest, middle and highest bucket scored 20%+ (fixed rule)
+			VAR _b =
+			    FILTER (
+			        ADDCOLUMNS (
+			            CALCULATETABLE ( VALUES ( 'Fact - Calibration'[bucket] ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Calibration'[quarter_end] ), 'Fact - Calibration'[quarter_end] < _week ) ) ),
+			            "@n", CALCULATE ( SUM ( 'Fact - Calibration'[deals] ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Calibration'[quarter_end] ), 'Fact - Calibration'[quarter_end] < _week ) ) ),
+			            "@p", DIVIDE ( CALCULATE ( SUMX ( 'Fact - Calibration', 'Fact - Calibration'[deals] * 'Fact - Calibration'[avg_predicted] ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Calibration'[quarter_end] ), 'Fact - Calibration'[quarter_end] < _week ) ) ), CALCULATE ( SUM ( 'Fact - Calibration'[deals] ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Calibration'[quarter_end] ), 'Fact - Calibration'[quarter_end] < _week ) ) ) ),
+			            "@a", DIVIDE ( CALCULATE ( SUMX ( 'Fact - Calibration', 'Fact - Calibration'[deals] * 'Fact - Calibration'[actual_rate] ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Calibration'[quarter_end] ), 'Fact - Calibration'[quarter_end] < _week ) ) ), CALCULATE ( SUM ( 'Fact - Calibration'[deals] ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Calibration'[quarter_end] ), 'Fact - Calibration'[quarter_end] < _week ) ) ) )
+			        ),
+			        [@n] >= 100
+			    )
+			VAR _x0 = 46
+			VAR _s = 190
+			VAR _dots =
+			    CONCATENATEX ( _b,
+			        "<circle cx='" & FORMAT ( _x0 + _s * [@p], "0.0" ) & "' cy='" & FORMAT ( _s * ( 1 - [@a] ), "0.0" )
+			            & "' r='" & FORMAT ( 3 + 6 * SQRT ( MIN ( [@n], 6000 ) / 6000 ), "0.0" ) & "' fill='rgb(47,127,234)' fill-opacity='0.85'/>", "" )
+			VAR _axes =
+			    "<rect x='" & _x0 & "' y='0' width='" & _s & "' height='" & _s & "' fill='none' stroke='rgb(226,233,243)'/>"
+			        & "<line x1='" & _x0 & "' y1='" & _s & "' x2='" & ( _x0 + _s ) & "' y2='0' stroke='rgb(185,198,216)' stroke-dasharray='4 4'/>"
+			        & CONCATENATEX ( { 0, 0.5, 1 },
+			            "<text x='" & ( _x0 - 6 ) & "' y='" & FORMAT ( _s * ( 1 - [Value] ) + 4, "0" ) & "' text-anchor='end' font-family='Segoe UI' font-size='11' fill='rgb(107,122,146)'>" & FORMAT ( [Value], "0%" ) & "</text>"
+			            & "<text x='" & FORMAT ( _x0 + _s * [Value], "0" ) & "' y='" & ( _s + 16 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='11' fill='rgb(107,122,146)'>" & FORMAT ( [Value], "0%" ) & "</text>", "" )
+			        & "<text x='" & ( _x0 + _s / 2 ) & "' y='" & ( _s + 34 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='11.5' fill='rgb(107,122,146)'>Model's chance →</text>"
+			        & "<text x='12' y='" & ( _s / 2 ) & "' transform='rotate(-90 12 " & ( _s / 2 ) & ")' text-anchor='middle' font-family='Segoe UI' font-size='11.5' fill='rgb(107,122,146)'>Actually won →</text>"
+			VAR _cand = FILTER ( _b, 'Fact - Calibration'[bucket] >= 2 )
+			VAR _k = COUNTROWS ( _cand )
+			VAR _lo = MINX ( _cand, 'Fact - Calibration'[bucket] )
+			VAR _hi = MAXX ( _cand, 'Fact - Calibration'[bucket] )
+			VAR _mid = MINX ( FILTER ( _cand, VAR _bk = 'Fact - Calibration'[bucket] RETURN COUNTROWS ( FILTER ( _cand, 'Fact - Calibration'[bucket] < _bk ) ) = INT ( _k / 2 ) ), 'Fact - Calibration'[bucket] )
+			VAR _picks = FILTER ( _cand, 'Fact - Calibration'[bucket] = _lo || 'Fact - Calibration'[bucket] = _mid || 'Fact - Calibration'[bucket] = _hi )
+			VAR _calls =
+			    CONCATENATEX ( _picks,
+			        VAR _bk = 'Fact - Calibration'[bucket]
+			        VAR _i = COUNTROWS ( FILTER ( _picks, 'Fact - Calibration'[bucket] < _bk ) )
+			        VAR _g = ROUND ( ( [@a] - [@p] ) * 100, 0 )
+			        RETURN
+			            "<text x='" & ( _x0 + _s + 34 ) & "' y='" & ( 30 + _i * 50 ) & "' font-family='Segoe UI' font-size='13.5' fill='rgb(21,35,59)'>Scored <tspan font-weight='600'>"
+			                & FORMAT ( [@p], "0%" ) & "</tspan> → won <tspan font-weight='600'>" & FORMAT ( [@a], "0%" ) & "</tspan></text>"
+			                & "<text x='" & ( _x0 + _s + 34 ) & "' y='" & ( 48 + _i * 50 ) & "' font-family='Segoe UI' font-size='11.5' fill='rgb(107,122,146)'>" & FORMAT ( _g, "+0;-0;0" ) & " pts</text>",
+			        "", 'Fact - Calibration'[bucket], ASC )
+			VAR _note =
+			    "<text x='" & ( _x0 + _s + 34 ) & "' y='182' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>Dots above the line = deals won</text>"
+			        & "<text x='" & ( _x0 + _s + 34 ) & "' y='198' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>more often than the model said</text>"
+			RETURN IF ( NOT ISEMPTY ( _b ),
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -8 600 250'>" & _axes & _dots & _calls & _note & "</svg>",
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 250'><text x='300' y='120' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>No finished quarters before this week</text></svg>" )
+		formatString: General
+		dataCategory: ImageUrl
+		displayFolder: Accuracy
+		lineageTag: 576b3ec1-bd3c-55db-9aaf-9a358b40638d
+
+	measure 'Acc Health SVG' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			-- the two weekly retrain checks (monitoring/drift.py), last 4 checks up to the selected week, company-wide
+			VAR _weeks = TOPN ( 4, CALCULATETABLE ( VALUES ( 'Fact - Model Health'[snapshot_week] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] <= _week ), 'Fact - Model Health'[snapshot_week], DESC )
+			VAR _row0 =
+			    VAR _y0 = 0
+			    VAR _thr = 0.5
+			    VAR _lo = 0
+			    VAR _hi = 0.8
+			    VAR _last = ADDCOLUMNS ( _weeks, "@v", CALCULATE ( MAX ( 'Fact - Model Health'[drift_share] ) ) )
+			    VAR _w = 220
+			    VAR _sh = 40
+			    VAR _xs = 300
+			    VAR _thrY = 4 + ( _sh - 8 ) * ( 1 - ( _thr - _lo ) / ( _hi - _lo ) )
+			    VAR _pts = FILTER ( _last, NOT ISBLANK ( [@v] ) )
+			    VAR _cnt = COUNTROWS ( _pts )
+			    VAR _lastV = MAXX ( TOPN ( 1, _pts, 'Fact - Model Health'[snapshot_week], DESC ), [@v] )
+			    VAR _bad = _lastV > _thr
+			    VAR _line =
+			        CONCATENATEX ( _pts,
+			            VAR _sw = 'Fact - Model Health'[snapshot_week]
+			            VAR _i = COUNTROWS ( FILTER ( _pts, 'Fact - Model Health'[snapshot_week] < _sw ) )
+			            RETURN FORMAT ( _xs + 4 + ( _w - 8 ) * DIVIDE ( _i, MAX ( _cnt - 1, 1 ) ), "0.0" ) & "," & FORMAT ( _y0 + 4 + ( _sh - 8 ) * ( 1 - ( MIN ( MAX ( [@v], _lo ), _hi ) - _lo ) / ( _hi - _lo ) ), "0.0" ),
+			            " ", 'Fact - Model Health'[snapshot_week], ASC )
+			    RETURN
+			        "<text x='0' y='" & ( _y0 + 18 ) & "' font-family='Segoe UI' font-size='14.5' font-weight='600' fill='rgb(21,35,59)'>Data drift</text>"
+			            & "<text x='0' y='" & ( _y0 + 36 ) & "' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>Share of the model’s inputs drifting</text>"
+			            & "<line x1='" & _xs & "' x2='" & ( _xs + _w ) & "' y1='" & FORMAT ( _y0 + _thrY, "0.0" ) & "' y2='" & FORMAT ( _y0 + _thrY, "0.0" ) & "' stroke='rgb(232,96,122)' stroke-dasharray='4 3'/>"
+			            & "<text x='" & ( _xs + _w + 4 ) & "' y='" & FORMAT ( _y0 + _thrY + 4, "0.0" ) & "' font-family='Segoe UI' font-size='10.5' fill='rgb(232,96,122)'>" & FORMAT ( _thr, "0%" ) & "</text>"
+			            & IF ( _cnt > 1, "<polyline points='" & _line & "' fill='none' stroke='rgb(47,127,234)' stroke-width='2.2'/>", "" )
+			            & "<text x='590' y='" & ( _y0 + 26 ) & "' font-family='Segoe UI' font-size='17' font-weight='600' fill='rgb(21,35,59)'>" & IF ( ISBLANK ( _lastV ), "–", FORMAT ( _lastV, "0%" ) & "" ) & "</text>"
+			            & IF ( ISBLANK ( _lastV ),
+			                "<text x='680' y='" & ( _y0 + 25 ) & "' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>No check yet</text>",
+			                "<rect x='680' y='" & ( _y0 + 11 ) & "' width='" & IF ( _bad, 60, 40 ) & "' height='20' rx='10' fill='" & IF ( _bad, "rgb(232,96,122)", "rgb(31,179,148)" ) & "'/>"
+			                    & "<text x='" & IF ( _bad, 710, 700 ) & "' y='" & ( _y0 + 25 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='12' font-weight='600' fill='white'>" & IF ( _bad, "Signal", "OK" ) & "</text>" )
+			VAR _row66 =
+			    VAR _y0 = 66
+			    VAR _thr = 1.1
+			    VAR _lo = 0.7
+			    VAR _hi = 1.3
+			    VAR _last = ADDCOLUMNS ( _weeks, "@v", CALCULATE ( MAX ( 'Fact - Model Health'[brier_ratio] ) ) )
+			    VAR _w = 220
+			    VAR _sh = 40
+			    VAR _xs = 300
+			    VAR _thrY = 4 + ( _sh - 8 ) * ( 1 - ( _thr - _lo ) / ( _hi - _lo ) )
+			    VAR _pts = FILTER ( _last, NOT ISBLANK ( [@v] ) )
+			    VAR _cnt = COUNTROWS ( _pts )
+			    VAR _lastV = MAXX ( TOPN ( 1, _pts, 'Fact - Model Health'[snapshot_week], DESC ), [@v] )
+			    VAR _bad = _lastV > _thr
+			    VAR _line =
+			        CONCATENATEX ( _pts,
+			            VAR _sw = 'Fact - Model Health'[snapshot_week]
+			            VAR _i = COUNTROWS ( FILTER ( _pts, 'Fact - Model Health'[snapshot_week] < _sw ) )
+			            RETURN FORMAT ( _xs + 4 + ( _w - 8 ) * DIVIDE ( _i, MAX ( _cnt - 1, 1 ) ), "0.0" ) & "," & FORMAT ( _y0 + 4 + ( _sh - 8 ) * ( 1 - ( MIN ( MAX ( [@v], _lo ), _hi ) - _lo ) / ( _hi - _lo ) ), "0.0" ),
+			            " ", 'Fact - Model Health'[snapshot_week], ASC )
+			    RETURN
+			        "<text x='0' y='" & ( _y0 + 18 ) & "' font-family='Segoe UI' font-size='14.5' font-weight='600' fill='rgb(21,35,59)'>Accuracy drift</text>"
+			            & "<text x='0' y='" & ( _y0 + 36 ) & "' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>Recent error vs error when trained</text>"
+			            & "<line x1='" & _xs & "' x2='" & ( _xs + _w ) & "' y1='" & FORMAT ( _y0 + _thrY, "0.0" ) & "' y2='" & FORMAT ( _y0 + _thrY, "0.0" ) & "' stroke='rgb(232,96,122)' stroke-dasharray='4 3'/>"
+			            & "<text x='" & ( _xs + _w + 4 ) & "' y='" & FORMAT ( _y0 + _thrY + 4, "0.0" ) & "' font-family='Segoe UI' font-size='10.5' fill='rgb(232,96,122)'>" & FORMAT ( _thr, "0.00" ) & "x</text>"
+			            & IF ( _cnt > 1, "<polyline points='" & _line & "' fill='none' stroke='rgb(47,127,234)' stroke-width='2.2'/>", "" )
+			            & "<text x='590' y='" & ( _y0 + 26 ) & "' font-family='Segoe UI' font-size='17' font-weight='600' fill='rgb(21,35,59)'>" & IF ( ISBLANK ( _lastV ), "–", FORMAT ( _lastV, "0.00" ) & "x" ) & "</text>"
+			            & IF ( ISBLANK ( _lastV ),
+			                "<text x='680' y='" & ( _y0 + 25 ) & "' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>Too few graded deals</text>",
+			                "<rect x='680' y='" & ( _y0 + 11 ) & "' width='" & IF ( _bad, 60, 40 ) & "' height='20' rx='10' fill='" & IF ( _bad, "rgb(232,96,122)", "rgb(31,179,148)" ) & "'/>"
+			                    & "<text x='" & IF ( _bad, 710, 700 ) & "' y='" & ( _y0 + 25 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='12' font-weight='600' fill='white'>" & IF ( _bad, "Signal", "OK" ) & "</text>" )
+			RETURN IF ( NOT ISEMPTY ( _weeks ),
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 170'>"
+			        & _row0 & "<line x1='0' x2='1000' y1='56' y2='56' stroke='rgb(226,233,243)'/>" & _row66 & "<line x1='0' x2='1000' y1='122' y2='122' stroke='rgb(226,233,243)'/>"
+			        & "<text x='0' y='150' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>Retrains when both checks fire, or every 4 weeks · last 4 weekly checks shown</text></svg>",
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 170'><text x='500' y='80' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>No health checks before this week</text></svg>" )
+		formatString: General
+		dataCategory: ImageUrl
+		displayFolder: Accuracy
+		lineageTag: 53215d92-22f7-516e-b434-8e8ea4d90267
+
+	measure 'Acc Rep Commit SVG' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			-- commit at this week of quarter vs what closed, last 4 quarters that finished before the selected week
+			-- bias = total commit / total closed - 1; red when 25%+ off either way; reps with under 4 such quarters shown as new (gray)
+			VAR _r =
+			    FILTER (
+			        ADDCOLUMNS (
+			            VALUES ( 'Dimension - Rep'[rep_name] ),
+			            "@c", CALCULATE ( SUM ( 'Fact - Rep Commits'[commit_amount] ), 'Fact - Rep Commits'[week_of_quarter] = _wq, KEEPFILTERS ( FILTER ( ALL ( 'Fact - Rep Commits'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Rep Commits'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Rep Commits'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week && DATE ( VALUE ( LEFT ( 'Fact - Rep Commits'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Rep Commits'[quarter], 1 ) ) * 3 - 2, 1 ) >= EDATE ( _qs, -12 ) ) ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Rep Commits'[team] ), _team = "All" || 'Fact - Rep Commits'[team] = _team ) ) ),
+			            "@f", CALCULATE ( SUM ( 'Fact - Rep Commits'[final_won] ), 'Fact - Rep Commits'[week_of_quarter] = _wq, KEEPFILTERS ( FILTER ( ALL ( 'Fact - Rep Commits'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Rep Commits'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Rep Commits'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week && DATE ( VALUE ( LEFT ( 'Fact - Rep Commits'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Rep Commits'[quarter], 1 ) ) * 3 - 2, 1 ) >= EDATE ( _qs, -12 ) ) ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Rep Commits'[team] ), _team = "All" || 'Fact - Rep Commits'[team] = _team ) ) ),
+			            "@q", CALCULATE ( DISTINCTCOUNT ( 'Fact - Rep Commits'[quarter] ), 'Fact - Rep Commits'[week_of_quarter] = _wq, KEEPFILTERS ( FILTER ( ALL ( 'Fact - Rep Commits'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Rep Commits'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Rep Commits'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week && DATE ( VALUE ( LEFT ( 'Fact - Rep Commits'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Rep Commits'[quarter], 1 ) ) * 3 - 2, 1 ) >= EDATE ( _qs, -12 ) ) ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Rep Commits'[team] ), _team = "All" || 'Fact - Rep Commits'[team] = _team ) ) )
+			        ),
+			        [@f] > 0
+			    )
+			VAR _rb = ADDCOLUMNS ( _r, "@b", [@c] / [@f] - 1, "@new", [@q] < 4 )
+			VAR _cx0 = 120
+			VAR _cw = 330
+			VAR _rh = 17
+			VAR _n = COUNTROWS ( _rb )
+			VAR _zero = _cx0 + _cw * 0.6 / 1.8
+			VAR _rows =
+			    CONCATENATEX ( _rb,
+			        VAR _b = [@b]
+			        VAR _new = [@new]
+			        VAR _nm = 'Dimension - Rep'[rep_name]
+			        VAR _i = COUNTROWS ( FILTER ( _rb, ( [@new] = FALSE () && _new ) || ( [@new] = _new && ( [@b] > _b || ( [@b] = _b && 'Dimension - Rep'[rep_name] < _nm ) ) ) ) )
+			        VAR _y = _i * _rh
+			        VAR _xb = _cx0 + _cw * ( MIN ( MAX ( _b, -0.6 ), 1.2 ) + 0.6 ) / 1.8
+			        VAR _col = IF ( _new, "rgb(185,198,216)", IF ( ABS ( _b ) >= 0.25, "rgb(232,96,122)", "rgb(150,190,245)" ) )
+			        RETURN
+			            "<text x='0' y='" & ( _y + 12 ) & "' font-family='Segoe UI' font-size='12' fill='" & IF ( _new, "rgb(185,198,216)", "rgb(21,35,59)" ) & "'>" & _nm & IF ( _new, " (new)", "" ) & "</text>"
+			                & "<rect x='" & FORMAT ( MIN ( _zero, _xb ), "0.0" ) & "' y='" & ( _y + 3 ) & "' width='" & FORMAT ( MAX ( ABS ( _xb - _zero ), 2 ), "0.0" ) & "' height='10' rx='3' fill='" & _col & "'/>"
+			                & "<text x='520' y='" & ( _y + 12 ) & "' text-anchor='end' font-family='Segoe UI' font-size='12' font-weight='600' fill='"
+			                & IF ( _new, "rgb(185,198,216)", IF ( ABS ( _b ) >= 0.25, "rgb(232,96,122)", "rgb(21,35,59)" ) ) & "'>" & FORMAT ( _b, "+0%;-0%;0%" ) & "</text>",
+			        "" )
+			RETURN IF ( _n > 0,
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 " & ( _n * _rh + 18 ) & "'>"
+			        & "<line x1='" & FORMAT ( _zero, "0.0" ) & "' x2='" & FORMAT ( _zero, "0.0" ) & "' y1='0' y2='" & ( _n * _rh ) & "' stroke='rgb(21,35,59)' stroke-width='1.2'/>"
+			        & _rows
+			        & "<text x='" & FORMAT ( _cx0 + _cw * 0.1 / 1.8, "0.0" ) & "' y='" & ( _n * _rh + 13 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='10.5' fill='rgb(107,122,146)'>commits low</text>"
+			        & "<text x='" & FORMAT ( _cx0 + _cw * 1.5 / 1.8, "0.0" ) & "' y='" & ( _n * _rh + 13 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='10.5' fill='rgb(107,122,146)'>commits high</text></svg>",
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 190'><text x='270' y='90' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>No finished quarters before this week</text></svg>" )
+		formatString: General
+		dataCategory: ImageUrl
+		displayFolder: Accuracy
+		lineageTag: 728cb9e3-2d0c-52fb-8880-b9d4dbd09ede
 
 	column Column1
 		dataType: string
@@ -1911,4 +2309,3 @@ table _Measures
 				    Source
 
 	annotation PBI_ResultType = Table
-
