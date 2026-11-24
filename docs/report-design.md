@@ -10,7 +10,7 @@
 
 **Purpose:** a forecast they can trust, and the specific deals and stages to act on before the quarter is lost.
 
-**Scope decision (Nov 2026):** four pages (Forecast, Deal risk, Conversion, Accuracy) plus the Deal detail drill-through. A Rep coaching page was designed and dropped: it answers a different question (a manager's 1:1) than this report's (the Monday forecast call), and most of its content already lives on Conversion and Deal risk. The one piece that serves the forecast story, commit accuracy by rep, moves to Accuracy.
+**Scope decision (Nov 2026):** four pages (Forecast, Deal Risk, Conversion, Accuracy) plus the Deal detail drill-through. A Rep coaching page was designed and dropped: it answers a different question (a manager's 1:1) than this report's (the Monday forecast call), and most of its content already lives on Conversion and Deal risk. The one piece that serves the forecast story, commit accuracy by rep, moves to Accuracy.
 
 **Rules for every page**
 - Each page answers one question. A visual stays only if it changes a decision.
@@ -48,7 +48,7 @@
 
 ---
 
-## Page 2. Deal risk: which deals need attention?
+## Page 2. Deal Risk: which deals need attention?
 
 **Decision:** which deals each manager reviews with reps, and what to ask about.
 

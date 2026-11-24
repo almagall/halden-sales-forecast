@@ -578,9 +578,9 @@ table _Measures
 			        & _big & "</text>"
 			        & "<text x='100' y='132' text-anchor='middle' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>" & _cap & "</text></svg>"
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Visuals
 		lineageTag: b2f0f167-318c-59ee-b214-676d39ca15f3
+		dataCategory: ImageUrl
 
 	measure 'Quarter Stepper SVG' =
 			VAR _current = [Selected Week of Quarter]
@@ -612,9 +612,9 @@ table _Measures
 			        & "<text x='" & FORMAT ( _xNow, "0.0" ) & "' y='54' font-family='Segoe UI' font-size='12' fill='rgb(21,35,59)' text-anchor='middle'>W" & _current & "</text>"
 			        & "<text x='466' y='54' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)' text-anchor='end'>W" & _total & "</text></svg>"
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Visuals
 		lineageTag: 98edc315-984e-5eeb-81ad-d35630d4b4e7
+		dataCategory: ImageUrl
 
 	measure 'Team Dots SVG' =
 			VAR _p = [Forecast % of Quota]
@@ -632,9 +632,9 @@ table _Measures
 			RETURN
 			    IF ( NOT ISBLANK ( _p ), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 290 20'>" & _dots & "</svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Visuals
 		lineageTag: 7c1d28e4-bce1-518f-8830-95e52073800e
+		dataCategory: ImageUrl
 
 	measure 'Outlook Note SVG' =
 			VAR _txt = "as of week " & [Selected Week of Quarter] & "  ·  " & [Model Version Label]
@@ -643,45 +643,9 @@ table _Measures
 			        & "<text x='298' y='20' text-anchor='end' font-family='Segoe UI' font-style='italic' font-size='13' fill='rgb(107,122,146)'>"
 			        & _txt & "</text></svg>"
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Visuals
 		lineageTag: 113aed86-d943-50d9-8150-09d5ce28ebe9
-
-	measure 'Forecast Mix SVG' =
-			-- where the expected total comes from: already won + open deals + deals not created yet.
-			-- Layered rounded bars give rounded outer ends with square joins between segments.
-			VAR _won = [Won to Date]
-			VAR _open = [Expected from Open Deals]
-			VAR _new = [Expected from New Deals]
-			VAR _tot = _won + _open + _new
-			VAR _x1 = 486 * DIVIDE ( _won, _tot )
-			VAR _x2 = 486 * DIVIDE ( _won + _open, _tot )
-			VAR _s1 = FORMAT ( _x1, "0.0" )
-			VAR _s2 = FORMAT ( _x2, "0.0" )
-			VAR _mid = FORMAT ( MIN ( MAX ( ( _x1 + _x2 ) / 2, 150 ), 336 ), "0.0" )
-			RETURN
-			    IF (
-			        _tot > 0 && NOT ISBLANK ( _open ),
-			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 486 80'>"
-			            & "<rect x='0' y='14' width='486' height='22' rx='11' fill='rgb(185,198,216)'/>"
-			            & "<rect x='0' y='14' width='" & _s2 & "' height='22' rx='11' fill='rgb(56,189,248)'/>"
-			            & "<rect x='" & FORMAT ( MAX ( _x2 - 11, 0 ), "0.0" ) & "' y='14' width='11' height='22' fill='rgb(56,189,248)'/>"
-			            & "<rect x='0' y='14' width='" & _s1 & "' height='22' rx='11' fill='rgb(47,127,234)'/>"
-			            & "<rect x='" & FORMAT ( MAX ( _x1 - 11, 0 ), "0.0" ) & "' y='14' width='11' height='22' fill='rgb(47,127,234)'/>"
-			            & "<rect x='" & FORMAT ( _x1 - 1.5, "0.0" ) & "' y='12' width='3' height='26' fill='white'/>"
-			            & "<rect x='" & FORMAT ( _x2 - 1.5, "0.0" ) & "' y='12' width='3' height='26' fill='white'/>"
-			            & "<text x='" & "0" & "' y='64' text-anchor='start' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>Won "
-			            & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _won / 1000000, "$#,0.00" ) & "M</tspan></text>"
-			            & "<text x='" & _mid & "' y='64' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>Open "
-			            & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _open / 1000000, "$#,0.00" ) & "M</tspan></text>"
-			            & "<text x='" & "486" & "' y='64' text-anchor='end' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>New "
-			            & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _new / 1000000, "$#,0.00" ) & "M</tspan></text>"
-			            & "</svg>"
-			    )
-		formatString: General
 		dataCategory: ImageUrl
-		displayFolder: Visuals
-		lineageTag: 53473a80-6c24-5010-8e94-767ed1cfed57
 
 	measure 'Range Ladder SVG' =
 			VAR _rows = { ( "P90", [Forecast P90], 0 ), ( "P50", [Forecast P50], 1 ), ( "P10", [Forecast P10], 2 ) }
@@ -705,9 +669,9 @@ table _Measures
 			            & "<line x1='12' x2='12' y1='26' y2='118' stroke='rgb(226,233,243)' stroke-width='3'/>" & _body & "</svg>"
 			    )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Visuals
 		lineageTag: 6b2c66fa-ec12-56df-8e4a-761e95746146
+		dataCategory: ImageUrl
 
 	measure 'Team Bars SVG' =
 			VAR _week = [Selected Week]
@@ -749,9 +713,45 @@ table _Measures
 			    )
 			RETURN IF ( NOT ISEMPTY ( _teams ), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 486 100'>" & _body & "</svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Visuals
 		lineageTag: f1dd5b8b-2e9b-53bc-8896-d55cf1119972
+		dataCategory: ImageUrl
+
+	measure 'Forecast Mix SVG' =
+			-- where the expected total comes from: already won + open deals + deals not created yet.
+			-- Layered rounded bars give rounded outer ends with square joins between segments.
+			VAR _won = [Won to Date]
+			VAR _open = [Expected from Open Deals]
+			VAR _new = [Expected from New Deals]
+			VAR _tot = _won + _open + _new
+			VAR _x1 = 486 * DIVIDE ( _won, _tot )
+			VAR _x2 = 486 * DIVIDE ( _won + _open, _tot )
+			VAR _s1 = FORMAT ( _x1, "0.0" )
+			VAR _s2 = FORMAT ( _x2, "0.0" )
+			VAR _mid = FORMAT ( MIN ( MAX ( ( _x1 + _x2 ) / 2, 150 ), 336 ), "0.0" )
+			RETURN
+			    IF (
+			        _tot > 0 && NOT ISBLANK ( _open ),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 486 80'>"
+			            & "<rect x='0' y='14' width='486' height='22' rx='11' fill='rgb(185,198,216)'/>"
+			            & "<rect x='0' y='14' width='" & _s2 & "' height='22' rx='11' fill='rgb(56,189,248)'/>"
+			            & "<rect x='" & FORMAT ( MAX ( _x2 - 11, 0 ), "0.0" ) & "' y='14' width='11' height='22' fill='rgb(56,189,248)'/>"
+			            & "<rect x='0' y='14' width='" & _s1 & "' height='22' rx='11' fill='rgb(47,127,234)'/>"
+			            & "<rect x='" & FORMAT ( MAX ( _x1 - 11, 0 ), "0.0" ) & "' y='14' width='11' height='22' fill='rgb(47,127,234)'/>"
+			            & "<rect x='" & FORMAT ( _x1 - 1.5, "0.0" ) & "' y='12' width='3' height='26' fill='white'/>"
+			            & "<rect x='" & FORMAT ( _x2 - 1.5, "0.0" ) & "' y='12' width='3' height='26' fill='white'/>"
+			            & "<text x='" & "0" & "' y='64' text-anchor='start' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>Won "
+			            & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _won / 1000000, "$#,0.00" ) & "M</tspan></text>"
+			            & "<text x='" & _mid & "' y='64' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>Open "
+			            & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _open / 1000000, "$#,0.00" ) & "M</tspan></text>"
+			            & "<text x='" & "486" & "' y='64' text-anchor='end' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>New "
+			            & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _new / 1000000, "$#,0.00" ) & "M</tspan></text>"
+			            & "</svg>"
+			    )
+		formatString: General
+		displayFolder: Visuals
+		lineageTag: 53473a80-6c24-5010-8e94-767ed1cfed57
+		dataCategory: ImageUrl
 
 	measure 'Risk Dated Deals' =
 			VAR _week = [Selected Week]
@@ -1083,9 +1083,9 @@ table _Measures
 			    )
 			RETURN IF ( NOT ISBLANK ( _p ), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 132 12'>" & _dots & "</svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Deal risk
 		lineageTag: 9874a40e-b5c2-559b-9668-9c8decbf2543
+		dataCategory: ImageUrl
 
 	measure 'Review Trend SVG' =
 			-- this deal's win chance over the last 6 weeks up to the selected week, within the selected quarter only
@@ -1123,9 +1123,9 @@ table _Measures
 			            & "<circle cx='100' cy='" & _lastY & "' r='3.2' fill='rgb(47,127,234)'/></svg>"
 			    )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Deal risk
 		lineageTag: 0b61f2cb-1c4b-5e4b-8448-bb0e072dcf9f
+		dataCategory: ImageUrl
 
 	measure 'Stage Expect SVG' =
 			-- every open stage from 'Dimension - Stage' (no stage names written here), in stage order
@@ -1169,9 +1169,9 @@ table _Measures
 			            & "<text x='149' y='" & ( _ly + 11 ) & "' font-family='Segoe UI' font-size='12.5' fill='rgb(107,122,146)'>Dated this quarter</text></svg>"
 			    )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Deal risk
 		lineageTag: 453ad96e-ee45-52e5-8234-22204dcceeb4
+		dataCategory: ImageUrl
 
 	measure 'Hygiene Bars SVG' =
 			-- one bar per hygiene flag, longest first
@@ -1197,9 +1197,9 @@ table _Measures
 			    )
 			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 474 176'>" & _body & "</svg>"
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Deal risk
 		lineageTag: 6b0a26e8-3b47-5fbe-9384-9c3efcb84995
+		dataCategory: ImageUrl
 
 	measure 'Conv Win Rate QTD' =
 			VAR _week = [Selected Week]
@@ -1266,9 +1266,9 @@ table _Measures
 			    & "<text x='154.5' y='48' text-anchor='middle' font-family='Segoe UI' font-size='37.3' font-weight='600' fill='rgb(21,35,59)'>"
 			    & IF ( ISBLANK ( _v ), "–", FORMAT ( _v, "0" ) & " days" ) & "</text></svg>"
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: d9ac7cee-f5ef-5f27-96ff-21fe04730cff
+		dataCategory: ImageUrl
 
 	measure 'Conv Median Cycle Usual' =
 			VAR _week = [Selected Week]
@@ -1549,9 +1549,9 @@ table _Measures
 			            & "Faint = lost at that step · change vs the same point in the last 4 quarters · red when 5+ points below</text></svg>"
 			    )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: 85ff1d3c-b190-55fc-99bc-c29c983e207d
+		dataCategory: ImageUrl
 
 	measure 'Sales Cycle SVG' =
 			VAR _week = [Selected Week]
@@ -1625,9 +1625,9 @@ table _Measures
 			        & "<text x='528' y='12' text-anchor='end' font-family='Segoe UI' font-size='11.5' fill='rgb(107,122,146)'>Median days to win</text>"
 			        & _body & _axis & "</svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: c6d0775b-0aa0-5bd2-921e-a1e2ae945ecc
+		dataCategory: ImageUrl
 
 	measure 'Lost Reasons SVG' =
 			VAR _week = [Selected Week]
@@ -1723,9 +1723,9 @@ table _Measures
 			            & FORMAT ( _grand, "#,0" ) & "</text></svg>"
 			    )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: 52f94eba-be02-5e39-9634-fe8b07232242
+		dataCategory: ImageUrl
 
 	measure 'Loss Callout SVG' =
 			VAR _week = [Selected Week]
@@ -1766,9 +1766,9 @@ table _Measures
 			            & "</svg>"
 			    )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: 095fd918-bed1-5c69-a36e-e0fc5200f641
+		dataCategory: ImageUrl
 
 	measure 'Lead Sources SVG' =
 			VAR _week = [Selected Week]
@@ -1819,9 +1819,9 @@ table _Measures
 			        & "<text x='390' y='12' text-anchor='end' " & _hdr & ">WIN RATE</text><text x='480' y='12' text-anchor='end' " & _hdr & ">AVG WON</text>"
 			        & "<rect x='0' y='22' width='480' height='1' fill='rgb(226,233,243)'/>" & _rows & "</svg>"
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: 303d2d12-0341-5fd8-a4bb-9a24603b675c
+		dataCategory: ImageUrl
 
 	measure 'Segment Win Rate SVG' =
 			VAR _week = [Selected Week]
@@ -1891,9 +1891,9 @@ table _Measures
 			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 " & ( 30 + COUNTROWS ( _ok ) * 42 ) & "'>"
 			        & _legend & _grid & _rows & "</svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: a81d5200-dd99-580e-9f24-6b82cfa8c260
+		dataCategory: ImageUrl
 
 	measure 'Acc Model Error' =
 			VAR _week = [Selected Week]
@@ -2102,9 +2102,9 @@ table _Measures
 			        & _grid & _xlab & _mark & _lines & _list & "</svg>",
 			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1040 254'><text x='520' y='120' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>No finished quarters before this week</text></svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Accuracy
 		lineageTag: 479071d4-f51d-5a97-b517-82461df82fd6
+		dataCategory: ImageUrl
 
 	measure 'Acc Calibration SVG' =
 			VAR _week = [Selected Week]
@@ -2160,9 +2160,9 @@ table _Measures
 			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -8 600 250'>" & _axes & _dots & _calls & _note & "</svg>",
 			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 250'><text x='300' y='120' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>No finished quarters before this week</text></svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Accuracy
 		lineageTag: 576b3ec1-bd3c-55db-9aaf-9a358b40638d
+		dataCategory: ImageUrl
 
 	measure 'Acc Health SVG' =
 			VAR _week = [Selected Week]
@@ -2239,9 +2239,9 @@ table _Measures
 			        & "<text x='0' y='150' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>Retrains when both checks fire, or every 4 weeks · last 4 weekly checks shown</text></svg>",
 			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 170'><text x='500' y='80' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>No health checks before this week</text></svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Accuracy
 		lineageTag: 53215d92-22f7-516e-b434-8e8ea4d90267
+		dataCategory: ImageUrl
 
 	measure 'Acc Rep Commit SVG' =
 			VAR _week = [Selected Week]
@@ -2289,9 +2289,9 @@ table _Measures
 			        & "<text x='" & FORMAT ( _cx0 + _cw * 1.5 / 1.8, "0.0" ) & "' y='" & ( _n * _rh + 13 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='10.5' fill='rgb(107,122,146)'>commits high</text></svg>",
 			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 190'><text x='270' y='90' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>No finished quarters before this week</text></svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Accuracy
 		lineageTag: 728cb9e3-2d0c-52fb-8880-b9d4dbd09ede
+		dataCategory: ImageUrl
 
 	column Column1
 		dataType: string
@@ -2309,3 +2309,4 @@ table _Measures
 				    Source
 
 	annotation PBI_ResultType = Table
+

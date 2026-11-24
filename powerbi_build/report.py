@@ -403,7 +403,7 @@ def accuracy_page(page):
 
 PAGES = {
     "Forecast": {"builder": forecast_page, "bg": "bg_forecast.png"},
-    "Deal risk": {"builder": risk_page, "bg": "bg_risk.png"},
+    "Deal Risk": {"builder": risk_page, "bg": "bg_risk.png", "id_key": "Deal risk"},  # id_key keeps the original page id
     "Conversion": {"builder": conversion_page, "bg": "bg_conversion.png"},
     "Accuracy": {"builder": accuracy_page, "bg": "bg_accuracy.png"},
 }
@@ -427,6 +427,30 @@ def page_json(page_id, display, bg_name):
     }
 
 
+# nav icons drawn by backgrounds.py: 50 px circles at NAV_X, top 80, in PAGES order
+NAV_X = [1564 + i * 64 for i in range(4)]
+
+
+NAV_IMG = "nav_hit.png"  # 50x50, almost fully transparent: static images need no data query
+
+
+def nav_button(page, key, x, target_id, target_name):
+    """Transparent static image with a page-navigation action over a nav icon (Ctrl+click in Desktop, click in the Service).
+    Not a button (buttons drew the theme fill as solid squares) and not a measure-driven image (an action on a
+    data-bound image fails with 'QueryDefinition Select is missing')."""
+    objects = {"general": [{"properties": {"imageUrl": {"expr": {"ResourcePackageItem": {
+        "PackageName": "RegisteredResources", "PackageType": 1, "ItemName": NAV_IMG}}}}}],
+               "imageScaling": [{"properties": {"imageScalingType": lit("Fit")}}]}
+    link = {"visualLink": [{"properties": {"show": lit(True), "type": lit("PageNavigation"),
+                                           "navigationSection": lit(target_id), "tooltip": lit(f"Go to {target_name}")}}]}
+    return visual(page, key, "image", x, 80, 50, 50, None, objects, link, z=3000)
+
+
+def page_ids(pages_meta):
+    return {display: (pages_meta["pageOrder"][0] if display == "Forecast" else vid("page", spec.get("id_key", display)))
+            for display, spec in PAGES.items()}
+
+
 def write(report_dir: Path, bg_dir: Path):
     d = report_dir / "definition"
     rr = report_dir / "StaticResources" / "RegisteredResources"
@@ -441,21 +465,27 @@ def write(report_dir: Path, bg_dir: Path):
     pkgs = [p for p in report.get("resourcePackages", []) if p["type"] != "RegisteredResources"]
     items = [{"name": "HaldenSky.json", "path": "HaldenSky.json", "type": "CustomTheme"}]
     pages_meta = json.loads((d / "pages" / "pages.json").read_text())
+    ids = page_ids(pages_meta)
     for display, spec in PAGES.items():
         bg = spec["bg"]
         (rr / bg).write_bytes((bg_dir / bg).read_bytes())
         items.append({"name": bg, "path": bg, "type": "Image"})
         # reuse Desktop's first page id for the Forecast page so nothing else breaks
-        page_id = pages_meta["pageOrder"][0] if display == "Forecast" else vid("page", display)
+        page_id = pages_meta["pageOrder"][0] if display == "Forecast" else vid("page", spec.get("id_key", display))
         pdir = d / "pages" / page_id
         (pdir / "visuals").mkdir(parents=True, exist_ok=True)
         (pdir / "page.json").write_text(json.dumps(page_json(page_id, display, bg), indent=2))
-        for vis in spec["builder"](page_id):
+        navs = [nav_button(page_id, f"nav{i}", NAV_X[i], ids[name], name)
+                for i, name in enumerate(PAGES) if name != display]  # no button on the current page's own icon
+        for vis in spec["builder"](page_id) + navs:
             vdir = pdir / "visuals" / vis["name"]
             vdir.mkdir(parents=True, exist_ok=True)
             (vdir / "visual.json").write_text(json.dumps(vis, indent=2))
         if page_id not in pages_meta["pageOrder"]:
             pages_meta["pageOrder"].append(page_id)
+    from PIL import Image
+    Image.new("RGBA", (50, 50), (255, 255, 255, 1)).save(rr / NAV_IMG)
+    items.append({"name": NAV_IMG, "path": NAV_IMG, "type": "Image"})
     pkgs.append({"name": "RegisteredResources", "type": "RegisteredResources", "items": items})
     report["resourcePackages"] = pkgs
     (d / "report.json").write_text(json.dumps(report, indent=2))

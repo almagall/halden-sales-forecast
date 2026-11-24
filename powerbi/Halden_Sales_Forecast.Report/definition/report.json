@@ -88,6 +88,11 @@
           "name": "HaldenSky.json",
           "path": "HaldenSky.json",
           "type": "CustomTheme"
+        },
+        {
+          "name": "nav_hit.png",
+          "path": "nav_hit.png",
+          "type": "Image"
         }
       ]
     }

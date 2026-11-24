@@ -34,7 +34,7 @@ ICONS = {
     "x": '<circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2"/><path d="M9 9l6 6M15 9l-6 6" fill="none" stroke-width="2.2"/>',
     "flag": '<path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke-width="2"/>',
 }
-NAV = [("grid", "Forecast"), ("risk", "Deal risk"), ("funnel", "Conversion"), ("shield", "Accuracy")]  # Rep coaching dropped (see docs)
+NAV = [("grid", "Forecast"), ("risk", "Deal Risk"), ("funnel", "Conversion"), ("shield", "Accuracy")]  # Rep coaching dropped (see docs)
 NAV_X = [1564 + i * 64 for i in range(len(NAV))]  # icon buttons, 50 px circles, right-aligned to the frame
 
 
@@ -50,7 +50,7 @@ body{{width:1920px;height:1080px;background:{C['bg']};font-family:'Segoe UI','In
 .blob2{{right:-120px;top:-200px;width:560px;height:560px;border-radius:50%;background:{C['blob2']}}}
 .win{{left:48px;top:44px;width:1824px;height:992px;background:{C['frame']};border-radius:40px;box-shadow:0 30px 80px rgba(40,100,190,.18);border:1px solid #fff}}
 .logo{{left:86px;top:74px;width:62px;height:62px;border-radius:50%;background:{C['blue']};display:grid;place-items:center;box-shadow:0 10px 24px rgba(40,100,190,.45)}}
-.title{{left:168px;top:80px;font-size:30px;font-weight:600}} .subt{{left:170px;top:120px;font-size:14px;color:{C['muted']}}}
+.title{{left:168px;top:85px;font-size:30px;font-weight:600;line-height:40px}} .subt{{left:170px;top:120px;font-size:14px;color:{C['muted']}}}
 .pill{{height:44px;border-radius:999px;background:#fff;box-shadow:0 6px 16px rgba(40,100,190,.12)}}
 .nav{{width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 16px rgba(40,100,190,.14)}}
 .nav.on{{background:{C['sky']};box-shadow:0 8px 20px rgba(56,189,248,.6)}}
@@ -74,7 +74,7 @@ def frame(page_icon, title, subtitle, active, pills):
     pill_html += (f'<div class="a" style="left:{pills[0][0] + 20}px;top:99px;font-size:11.5px;font-weight:600;'
                   f'letter-spacing:.08em;text-transform:uppercase;color:{C["muted"]}">As of week</div>')
     return (f'<div class="a blob1"></div><div class="a blob2"></div><div class="a win"></div>'
-            f'<div class="a logo">{icon(page_icon, "#fff", 26)}</div><div class="a title">{title}</div><div class="a subt">{subtitle}</div>'
+            f'<div class="a logo">{icon(page_icon, "#fff", 26)}</div><div class="a title">{title}</div>'  # no page subtitle (removed Nov 2026)
             f'{pill_html}{nav}')
 
 
@@ -108,7 +108,7 @@ def forecast_bg():
 
 
 def risk_bg():
-    body = frame("risk", "Deal risk", "Which deals need attention?", "Deal risk", [(680, 270), (964, 116)])
+    body = frame("risk", "Deal Risk", "Which deals need attention?", "Deal Risk", [(680, 270), (964, 116)])
     body += kpi_strip([("calendar", "Dated this quarter"), ("spark", "Model expects"), ("alert", "Late stage, low chance"),
                        ("down", "Slipped this week"), ("flag", "Hygiene flags")])
     body += panel(86, 356, 1170, 642, "Deals to review",
