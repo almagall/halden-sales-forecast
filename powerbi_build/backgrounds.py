@@ -128,8 +128,8 @@ def conversion_bg():
                   '<div class="a ps" style="left:36px;top:430px">Days from created to won, won deals in the last 4 quarters</div>')
     body += panel(718, 356, 532, 642, "Why deals are lost", "Lost deals by reason and the stage they reached, quarter to date")
     body += panel(1282, 356, 552, 642, "Lead sources", "Where new deals come from, and how each converts",
-                  '<div class="a pt" style="left:36px;top:386px">What a new deal is worth</div>'
-                  '<div class="a ps" style="left:36px;top:414px">Win rate × average won deal, last 4 quarters</div>')
+                  '<div class="a pt" style="left:36px;top:386px">Win rate by segment</div>'
+                  '<div class="a ps" style="left:36px;top:414px">Closed deals this quarter so far vs the same point, last 4 quarters</div>')
     return body
 
 

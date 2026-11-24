@@ -379,7 +379,7 @@ def conversion_page(page):
     vs.append(image(page, "lost", 752, 462, 464, 282, "Lost Reasons SVG"))
     vs.append(image(page, "callout", 752, 764, 464, 200, "Loss Callout SVG"))
     vs.append(image(page, "sources", 1318, 462, 480, 254, "Lead Sources SVG"))
-    vs.append(image(page, "trend", 1318, 812, 480, 136, "Source Value SVG"))
+    vs.append(image(page, "trend", 1318, 808, 480, 156, "Segment Win Rate SVG"))
     return vs
 
 

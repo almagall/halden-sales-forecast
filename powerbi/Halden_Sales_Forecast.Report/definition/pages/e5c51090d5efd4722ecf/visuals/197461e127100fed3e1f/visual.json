@@ -1,16 +1,17 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "197461e127100fed3e1f",
   "position": {
     "x": 1318,
-    "y": 812,
-    "z": 2000,
-    "height": 136,
+    "y": 808,
+    "z": 1000,
     "width": 480,
-    "tabOrder": 2000
+    "height": 156,
+    "tabOrder": 1000
   },
   "visual": {
     "visualType": "image",
+    "drillFilterOtherVisuals": true,
     "objects": {
       "image": [
         {
@@ -30,7 +31,7 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Source Value SVG"
+                  "Property": "Segment Win Rate SVG"
                 }
               }
             },
@@ -124,7 +125,6 @@
           }
         }
       ]
-    },
-    "drillFilterOtherVisuals": true
+    }
   }
 }

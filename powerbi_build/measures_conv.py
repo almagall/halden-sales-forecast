@@ -8,7 +8,7 @@ No hindsight:
 - open deals are valued at their amount in that week's snapshot, not today's amount
 """
 
-from .measures import BAD_HEX, BLUE, DW, GOOD_HEX, INK, MUTED, NEUTRAL_HEX, TEAL, CORAL, add
+from .measures import BAD_HEX, BLUE, DW, GOOD_HEX, INK, LINE, MUTED, NEUTRAL_HEX, TEAL, CORAL, add
 
 D = "'Dimension - Deal'"
 SE = "'Fact - Stage Exits'"
@@ -16,6 +16,7 @@ ST = "'Dimension - Stage'"
 SW = "'Dimension - Snapshot Week'"
 FOLDER = "Conversion"
 AMBER = "rgb(233,162,59)"
+GRAY = "rgb(185,198,216)"
 
 CTX = f"""VAR _week = [Selected Week]
 VAR _team = [Selected Team]
@@ -422,33 +423,62 @@ RETURN
         & "<text x='390' y='12' text-anchor='end' " & _hdr & ">WIN RATE</text><text x='480' y='12' text-anchor='end' " & _hdr & ">AVG WON</text>"
         & "<rect x='0' y='22' width='480' height='1' fill='rgb(226,233,243)'/>" & _rows & "</svg>\"""", category="ImageUrl")
 
-m("Source Value SVG", f"""-- what a new deal is worth by source = win rate x avg won deal = won amount / closed deals, last 4 completed quarters
-VAR _src =
+m("Segment Win Rate SVG", f"""-- win rate by segment, this quarter so far vs the same point in the last 4 quarters (dumbbell)
+-- this-quarter dot is always blue (gray when under 30 closed deals = too few to judge); both dots are labelled;
+-- the change on the right turns red when 5+ pts below usual
+VAR _seg =
     ADDCOLUMNS (
-        FILTER ( ALL ( {D}[lead_source] ), NOT ISBLANK ( {D}[lead_source] ) ),
-        "@wr", DIVIDE ( CALCULATE ( COUNTROWS ( {D} ), {L4Q_CLOSED}, {D}[is_won] = TRUE () ), CALCULATE ( COUNTROWS ( {D} ), {L4Q_CLOSED} ) ),
-        "@avg", CALCULATE ( AVERAGE ( {D}[amount] ), {L4Q_CLOSED}, {D}[is_won] = TRUE () ),
-        "@val", DIVIDE ( CALCULATE ( SUM ( {D}[amount] ), {L4Q_CLOSED}, {D}[is_won] = TRUE () ), CALCULATE ( COUNTROWS ( {D} ), {L4Q_CLOSED} ) )
+        FILTER ( ALL ( {D}[segment] ), NOT ISBLANK ( {D}[segment] ) ),
+        "@now", DIVIDE ( CALCULATE ( COUNTROWS ( {D} ), {QTD_CLOSED}, {D}[is_won] = TRUE () ), CALCULATE ( COUNTROWS ( {D} ), {QTD_CLOSED} ) ),
+        "@n", CALCULATE ( COUNTROWS ( {D} ), {QTD_CLOSED} ) + 0,
+        "@usual", DIVIDE ( CALCULATE ( COUNTROWS ( {D} ), {USUAL_CLOSED}, {D}[is_won] = TRUE () ), CALCULATE ( COUNTROWS ( {D} ), {USUAL_CLOSED} ) )
     )
-VAR _ok = FILTER ( _src, NOT ISBLANK ( [@wr] ) )
-VAR _mx = MAXX ( _ok, [@val] )
+VAR _ok = FILTER ( _seg, NOT ISBLANK ( [@usual] ) || [@n] > 0 )
+VAR _mx = MAX ( 0.1, ROUNDUP ( MAXX ( _ok, MAX ( [@now] + 0, [@usual] + 0 ) ) * 10, 0 ) / 10 )
+VAR _x0 = 112
+VAR _w = 250
+VAR _grid =
+    CONCATENATEX ( GENERATESERIES ( 0, ROUND ( _mx * 10, 0 ) ),
+        "<line x1='" & FORMAT ( _x0 + _w * [Value] / 10 / _mx, "0.0" ) & "' x2='" & FORMAT ( _x0 + _w * [Value] / 10 / _mx, "0.0" )
+            & "' y1='22' y2='" & ( 26 + COUNTROWS ( _ok ) * 42 ) & "' stroke='{LINE}' stroke-dasharray='2 3'/>", "" )
 VAR _rows =
     CONCATENATEX (
         _ok,
-        VAR _v = [@val] + 0
-        VAR _s = {D}[lead_source]
-        VAR _i = COUNTROWS ( FILTER ( _ok, [@val] + 0 > _v || ( [@val] + 0 = _v && {D}[lead_source] < _s ) ) )
-        VAR _y = _i * 34
-        VAR _bw = MAX ( 215 * DIVIDE ( _v, _mx ), 4 )
+        VAR _s = {D}[segment]
+        VAR _u = [@usual] + 0
+        VAR _v = [@now] + 0
+        VAR _n = [@n]
+        VAR _i = COUNTROWS ( FILTER ( _ok, [@usual] + 0 > _u || ( [@usual] + 0 = _u && {D}[segment] < _s ) ) )
+        VAR _y = 44 + _i * 42
+        VAR _few = _n < 30
+        VAR _d = ROUND ( ( _v - _u ) * 100, 0 )
+        VAR _col = IF ( _few, "{MUTED}", "{BLUE}" )
+        VAR _xu = _x0 + _w * _u / _mx
+        VAR _xv = _x0 + _w * _v / _mx
+        VAR _left = _v < _u
         RETURN
-            "<text x='0' y='" & ( _y + 18 ) & "' font-family='Segoe UI' font-size='13.5' fill='{INK}'>" & _s & "</text>"
-                & "<rect x='110' y='" & ( _y + 5 ) & "' width='" & FORMAT ( _bw, "0.0" ) & "' height='16' rx='5' fill='{BLUE}'/>"
-                & "<text x='" & FORMAT ( 117 + _bw, "0.0" ) & "' y='" & ( _y + 18 ) & "' font-family='Segoe UI' font-size='13.5' font-weight='600' fill='{INK}'>"
-                & FORMAT ( _v / 1000, "$#,0.0" ) & "K</text>"
-                & "<text x='480' y='" & ( _y + 18 ) & "' text-anchor='end' font-family='Segoe UI' font-size='11.5' fill='{MUTED}'>"
-                & FORMAT ( [@wr], "0%" ) & " × " & IF ( ISBLANK ( [@avg] ), "–", FORMAT ( [@avg] / 1000, "$#,0" ) & "K" ) & "</text>",
-        "", [@val], DESC
+            "<text x='0' y='" & ( _y + 5 ) & "' font-family='Segoe UI' font-size='14' fill='{INK}'>" & _s & "</text>"
+                & IF ( _n > 0,
+                    "<line x1='" & FORMAT ( MIN ( _xu, _xv ), "0.0" ) & "' x2='" & FORMAT ( MAX ( _xu, _xv ), "0.0" ) & "' y1='" & _y & "' y2='" & _y & "' stroke='{GRAY}' stroke-width='3'/>"
+                        & "<circle cx='" & FORMAT ( _xu, "0.0" ) & "' cy='" & _y & "' r='6.5' fill='{GRAY}'/>"
+                        & "<circle cx='" & FORMAT ( _xv, "0.0" ) & "' cy='" & _y & "' r='6.5' fill='" & IF ( _few, "{GRAY}", "{BLUE}" ) & "'/>"
+                        & "<text x='" & FORMAT ( IF ( _left, _xu + 12, _xu - 12 ), "0.0" ) & "' y='" & ( _y + 4.5 ) & "' text-anchor='" & IF ( _left, "start", "end" )
+                        & "' font-family='Segoe UI' font-size='12' fill='{MUTED}'>" & FORMAT ( _u, "0%" ) & "</text>"
+                        & "<text x='" & FORMAT ( IF ( _left, _xv - 12, _xv + 12 ), "0.0" ) & "' y='" & ( _y + 4.5 ) & "' text-anchor='" & IF ( _left, "end", "start" )
+                        & "' font-family='Segoe UI' font-size='12.5' font-weight='600' fill='" & _col & "'>" & FORMAT ( _v, "0%" ) & "</text>",
+                    "<circle cx='" & FORMAT ( _xu, "0.0" ) & "' cy='" & _y & "' r='6.5' fill='{GRAY}'/>"
+                        & "<text x='" & FORMAT ( _xu + 12, "0.0" ) & "' y='" & ( _y + 4.5 ) & "' font-family='Segoe UI' font-size='12' fill='{MUTED}'>" & FORMAT ( _u, "0%" ) & "</text>" )
+                & "<text x='480' y='" & ( _y + 1 ) & "' text-anchor='end' font-family='Segoe UI' font-size='14' font-weight='600' fill='"
+                & IF ( _few, "{MUTED}", IF ( _d <= -5, "{CORAL}", "{INK}" ) ) & "'>"
+                & IF ( _few, "few deals", FORMAT ( _d, "+0;-0;0" ) & " pts" ) & "</text>"
+                & "<text x='480' y='" & ( _y + 17 ) & "' text-anchor='end' font-family='Segoe UI' font-size='11.5' fill='{MUTED}'>" & _n & " closed</text>",
+        "", [@usual], DESC
     )
+VAR _legend =
+    "<circle cx='5' cy='6' r='5' fill='{BLUE}'/><text x='15' y='10' font-family='Segoe UI' font-size='12' fill='{MUTED}'>This quarter</text>"
+        & "<circle cx='112' cy='6' r='5' fill='{GRAY}'/><text x='122' y='10' font-family='Segoe UI' font-size='12' fill='{MUTED}'>Usual at this point</text>"
+        & "<text x='480' y='10' text-anchor='end' font-family='Segoe UI' font-size='12' fill='{MUTED}'>change in red when 5+ pts below</text>"
 RETURN IF ( NOT ISEMPTY ( _ok ),
-    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 " & ( COUNTROWS ( _ok ) * 34 - 6 ) & "'>" & _rows & "</svg>" )""",
+    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 " & ( 30 + COUNTROWS ( _ok ) * 42 ) & "'>"
+        & _legend & _grid & _rows & "</svg>" )""",
   category="ImageUrl")
