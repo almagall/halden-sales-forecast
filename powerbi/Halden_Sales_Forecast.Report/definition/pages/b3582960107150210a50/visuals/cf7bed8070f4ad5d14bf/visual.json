@@ -1,16 +1,17 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "cf7bed8070f4ad5d14bf",
   "position": {
-    "x": 108,
-    "y": 436,
-    "z": 12000,
-    "height": 548,
+    "x": 110,
+    "y": 374,
+    "z": 1000,
     "width": 1126,
-    "tabOrder": 12000
+    "height": 610,
+    "tabOrder": 1000
   },
   "visual": {
     "visualType": "lineChart",
+    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
         "Category": {
@@ -28,8 +29,8 @@
               },
               "queryRef": "Fact - Forecast.week_of_quarter",
               "nativeQueryRef": "Week",
-              "active": true,
-              "displayName": "Week"
+              "displayName": "Week",
+              "active": true
             }
           ]
         },
@@ -79,21 +80,6 @@
               "queryRef": "_Measures.Trend Rep Commit",
               "nativeQueryRef": "Rep commit",
               "displayName": "Rep commit"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Trend P50 Latest"
-                }
-              },
-              "queryRef": "_Measures.Trend P50 Latest",
-              "nativeQueryRef": "Latest P50",
-              "displayName": "Latest P50"
             }
           ]
         }
@@ -106,7 +92,39 @@
             "show": {
               "expr": {
                 "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "position": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Top'"
+                }
+              }
+            },
+            "showTitle": {
+              "expr": {
+                "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "labelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#6B7A92'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
                 }
               }
             }
@@ -293,24 +311,6 @@
           "selector": {
             "metadata": "_Measures.Trend Rep Commit"
           }
-        },
-        {
-          "properties": {
-            "fill": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#2F7FEA'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Trend P50 Latest"
-          }
         }
       ],
       "lineStyles": [
@@ -390,27 +390,6 @@
         },
         {
           "properties": {
-            "lineStyle": {
-              "expr": {
-                "Literal": {
-                  "Value": "'solid'"
-                }
-              }
-            },
-            "strokeWidth": {
-              "expr": {
-                "Literal": {
-                  "Value": "3D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Trend P50 Latest"
-          }
-        },
-        {
-          "properties": {
             "showMarker": {
               "expr": {
                 "Literal": {
@@ -447,45 +426,6 @@
           "selector": {
             "metadata": "_Measures.Trend Model P50"
           }
-        },
-        {
-          "properties": {
-            "showMarker": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "markerShape": {
-              "expr": {
-                "Literal": {
-                  "Value": "'circle'"
-                }
-              }
-            },
-            "markerSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "9D"
-                }
-              }
-            },
-            "markerColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#2F7FEA'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Trend P50 Latest"
-          }
         }
       ],
       "labels": [
@@ -497,21 +437,14 @@
                   "Value": "true"
                 }
               }
-            }
-          }
-        },
-        {
-          "properties": {
-            "showSeries": {
+            },
+            "labelDensity": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "'3'"
                 }
               }
             }
-          },
-          "selector": {
-            "metadata": "_Measures.Trend Model P50"
           }
         },
         {
@@ -558,7 +491,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "14D"
+                  "Value": "10D"
                 }
               }
             },
@@ -586,13 +519,13 @@
             "labelPosition": {
               "expr": {
                 "Literal": {
-                  "Value": "'Right'"
+                  "Value": "'Above'"
                 }
               }
             }
           },
           "selector": {
-            "metadata": "_Measures.Trend P50 Latest"
+            "metadata": "_Measures.Trend Model P50"
           }
         }
       ],
@@ -676,18 +609,6 @@
                     }
                   }
                 },
-                "lowerBound": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Trend P10"
-                    }
-                  }
-                },
                 "upperBound": {
                   "expr": {
                     "Measure": {
@@ -697,6 +618,18 @@
                         }
                       },
                       "Property": "Trend P90"
+                    }
+                  }
+                },
+                "lowerBound": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "Trend P10"
                     }
                   }
                 }
@@ -943,7 +876,46 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Forecast by week'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#15233B'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "18D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI Semibold'"
+                }
+              }
+            },
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'left'"
                 }
               }
             }
@@ -956,7 +928,46 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'How each method\u2019s call has moved this quarter \u00b7 shaded band = P10\u2013P90 range'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#6B7A92'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI'"
+                }
+              }
+            },
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'left'"
                 }
               }
             }
@@ -1015,7 +1026,6 @@
           }
         }
       ]
-    },
-    "drillFilterOtherVisuals": true
+    }
   }
 }

@@ -115,6 +115,22 @@ def hidden_container(extra=None):
     return o
 
 
+def titled(v, title, sub=None, sub_measure=None, align="left", size=18, upper_kpi=False):
+    """Put the title (and optional subtitle) on the visual itself, not the page background."""
+    o = v["visual"]["visualContainerObjects"]
+    if upper_kpi:  # KPI card label: small, muted, centered caps
+        o["title"] = [{"properties": {"show": lit(True), "text": lit(title.upper()), "fontColor": color(MUTED), "fontSize": lit(9),
+                                      "fontFamily": lit("Segoe UI Semibold"), "alignment": lit("center")}}]
+        return v
+    o["title"] = [{"properties": {"show": lit(True), "text": lit(title), "fontColor": color(INK), "fontSize": lit(size),
+                                  "fontFamily": lit("Segoe UI Semibold"), "alignment": lit(align)}}]
+    if sub or sub_measure:
+        text = {"expr": measure_ref(sub_measure)} if sub_measure else lit(sub)
+        o["subTitle"] = [{"properties": {"show": lit(True), "text": text, "fontColor": color(MUTED), "fontSize": lit(12),
+                                         "fontFamily": lit("Segoe UI"), "alignment": lit(align)}}]
+    return v
+
+
 def vid(page, key):
     return hashlib.md5(f"{page}/{key}".encode()).hexdigest()[:20]
 
@@ -212,19 +228,24 @@ def header(page):
     ]
 
 
-def kpi_cells(page, cells, money, thousands=(), images=None):
+def kpi_cells(page, cells, money, thousands=(), images=None, labels=None):
     """Five KPI values + notes; cells = [(value measure, note measure, note color measure or None)].
     images = {value measure: SVG measure} draws that value as an image (same look) where the card would clip it."""
     vs = []
     images = images or {}
+    step = 1748 / len(cells)  # the strip is 1748 px wide; cells share it evenly
     for i, (value, note, col) in enumerate(cells):
-        x = 86 + i * 349.6
+        x = 86 + i * step
+        w = int(step - 40)
         if value in images:
             vs.append(image(page, f"kpi{i}", x + 20, 207, 309, 70, images[value]))
+        elif labels:  # label is the card's own title
+            vs.append(titled(card(page, f"kpi{i}", x + 20, 180, w, 98, value, 28, millions=value in money,
+                                  units=1000 if value in thousands else None), labels[i], upper_kpi=True))
         else:
             vs.append(card(page, f"kpi{i}", x + 20, 207, 309, 70, value, 28, millions=value in money,
                            units=1000 if value in thousands else None))
-        vs.append(card(page, f"kpi{i}note", x + 20, 276, 309, 48, note, 11, color_measure=col, bold=False, font="Segoe UI"))
+        vs.append(card(page, f"kpi{i}note", x + 20, 276, w, 48, note, 11, color_measure=col, bold=False, font="Segoe UI"))
     return vs
 
 
@@ -232,20 +253,19 @@ def kpi_cells(page, cells, money, thousands=(), images=None):
 def forecast_page(page):
     """Forecast: will we hit the quarter? Coordinates match the background drawn by backgrounds.py."""
     vs = header(page)
-    vs.append(image(page, "model", 1508, 382, 300, 30, "Outlook Note SVG"))
-    # KPI strip: 5 cells, 349.6 px each, starting at x=86
+    # KPI strip: 4 cells, 437 px each, starting at x=86 (quota's note carries what's left to close)
     cells = [
         ("Quarter Quota", "Quota Note", None),
         ("Won to Date", "Won vs Pace Text", "Color Won vs Pace"),
         ("Forecast P50", "Forecast vs Quota Text", "Color Forecast vs Quota"),
         ("Forecast Range Text", "Range Change Text", "Color Range Change"),
-        ("Pipeline Coverage", "Coverage Change Text", "Color Coverage Change"),
     ]
-    vs += kpi_cells(page, cells, {"Quarter Quota", "Won to Date", "Forecast P50"})
+    vs += kpi_cells(page, cells, {"Quarter Quota", "Won to Date", "Forecast P50"},
+                    labels=["Quota", "Won to date", "Forecast P50", "Range P10–P90"])
     # forecast by week: model P50 with a shaded P10-P90 band (error band), CRM dashed, rep commit dotted,
     # quota as a labelled reference line, an "as of" marker, and the full quarter on the axis (future weeks empty)
     series = [("Trend Model P50", "Model P50", BLUE, "solid", 3), ("Trend CRM Stage-Weighted", "CRM stage-weighted", "#7C8BA1", "dashed", 2),
-              ("Trend Rep Commit", "Rep commit", SKY, "dotted", 3), ("Trend P50 Latest", "Latest P50", BLUE, "solid", 3)]
+              ("Trend Rep Commit", "Rep commit", SKY, "dotted", 3)]
     query = {
         "Category": {"projections": [c("Fact - Forecast", "week_of_quarter", "Week")]},
         "Y": {"projections": [m(t, n) for t, n, *_ in series]},
@@ -256,7 +276,8 @@ def forecast_page(page):
     band_range = {"errorRange": {"kind": "ErrorRange", "explicit": {
         "isRelative": lit(False), "upperBound": mexpr("Trend P90"), "lowerBound": mexpr("Trend P10")}}}
     trend_obj = {
-        "legend": [{"properties": {"show": lit(False)}}],  # legend is drawn in the panel header
+        "legend": [{"properties": {"show": lit(True), "position": lit("Top"), "showTitle": lit(False),
+                                   "labelColor": color(MUTED), "fontSize": lit(10)}}],
         "valueAxis": [{"properties": {"labelDisplayUnits": lit(1000000), "labelPrecision": lint(0), "showAxisTitle": lit(False),
                                       "start": mexpr("Trend Axis Min"), "end": mexpr("Trend Axis Max"),
                                       "gridlineStyle": lit("dotted"), "gridlineColor": color("#E2E9F3")}}],
@@ -266,15 +287,13 @@ def forecast_page(page):
         "lineStyles": [{"properties": {"showMarker": lit(False)}}]
                       + [{"properties": {"lineStyle": lit(ls), "strokeWidth": lit(w)}, "selector": sel(t)} for t, _, _, ls, w in series]
                       + [{"properties": {"showMarker": lit(True), "markerShape": lit("circle"), "markerSize": lit(5),
-                                         "markerColor": color(BLUE)}, "selector": sel(p50)},
-                         {"properties": {"showMarker": lit(True), "markerShape": lit("circle"), "markerSize": lit(9),
-                                         "markerColor": color(BLUE)}, "selector": sel("Trend P50 Latest")}],
-        # only the latest P50 point gets a data label
-        "labels": [{"properties": {"show": lit(True)}}]
-                  + [{"properties": {"showSeries": lit(False)}, "selector": sel(t)} for t, *_ in series if t != "Trend P50 Latest"]
-                  + [{"properties": {"color": color(INK), "fontSize": lit(14), "fontFamily": lit("Segoe UI Semibold"),
-                                     "labelDisplayUnits": lit(1000000), "labelPrecision": lint(2), "labelPosition": lit("Right")},
-                      "selector": sel("Trend P50 Latest")}],
+                                         "markerColor": color(BLUE)}, "selector": sel(p50)}],
+        # only the model P50 line is labelled, sparsely (label density needs the continuous axis set above)
+        "labels": [{"properties": {"show": lit(True), "labelDensity": lit("3")}}]
+                  + [{"properties": {"showSeries": lit(False)}, "selector": sel(t)} for t, *_ in series if t != p50]
+                  + [{"properties": {"color": color(INK), "fontSize": lit(10), "fontFamily": lit("Segoe UI Semibold"),
+                                     "labelDisplayUnits": lit(1000000), "labelPrecision": lint(2), "labelPosition": lit("Above")},
+                      "selector": sel(p50)}],
         "error": [
             {"properties": {"enabled": lit(True), "shadeShow": lit(True), "shadeMatchSeriesColor": lit(False),
                             "shadeColor": color(BLUE), "shadeTransparency": lit(86), "barShow": lit(False),
@@ -293,13 +312,55 @@ def forecast_page(page):
             "dataLabelText": lit("Name"), "dataLabelColor": color(MUTED), "dataLabelHorizontalPosition": lit("right"),
             "dataLabelVerticalPosition": lit("above")}, "selector": {"id": "1"}}],
     }
-    vs.append(visual(page, "trend", "lineChart", 108, 436, 1126, 548, query, trend_obj))
-    # quarter outlook panel
-    vs.append(image(page, "ring", 1318, 420, 220, 220, "Chance Ring SVG"))
-    vs.append(image(page, "range", 1556, 452, 250, 150, "Range Ladder SVG"))
-    vs.append(image(page, "stepper", 1318, 650, 486, 64, "Quarter Stepper SVG"))
-    vs.append(image(page, "teams", 1318, 744, 486, 100, "Team Bars SVG"))
-    vs.append(image(page, "composition", 1318, 892, 486, 80, "Forecast Mix SVG"))
+    vs.append(titled(visual(page, "trend", "lineChart", 110, 374, 1126, 610, query, trend_obj), "Forecast by week",
+                     "How each method’s call has moved this quarter · shaded band = P10–P90 range"))
+    # quarter outlook panel (all native): model note, gauge, team bars, forecast mix
+    gauge_q = {"Y": {"projections": [m("Chance to Hit Quota", "Chance to hit quota")]},
+               "MinValue": {"projections": [m("Gauge Min", "Min")]}, "MaxValue": {"projections": [m("Gauge Max", "Max")]}}
+    gauge_obj = {
+        "dataPoint": [{"properties": {"fill": color(BLUE)}}],
+        "labels": [{"properties": {"show": lit(False)}}],          # hide the 0% / 100% end labels
+        "calloutValue": [{"properties": {"show": lit(True), "color": color(INK), "fontSize": lit(34),
+                                         "fontFamily": lit("Segoe UI Light")}}],
+        "targetLabel": [{"properties": {"show": lit(False)}}],
+    }
+    vs.append(titled(visual(page, "gauge", "gauge", 1310, 374, 500, 214, gauge_q, gauge_obj), "Chance to hit quota",
+                     sub_measure="Outlook Note Text"))
+    each = {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}
+    team_q = {"Category": {"projections": [c("Fact - Forecast", "team", "Team")]},
+              "Y": {"projections": [m("Team % of Quota", "Forecast % of quota")]}}
+    team_obj = {
+        "legend": [{"properties": {"show": lit(False)}}],
+        "valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False), "start": lit(0)}}],
+        "categoryAxis": [{"properties": {"showAxisTitle": lit(False), "labelColor": color(INK), "fontSize": lit(11),
+                                         "innerPadding": lit(22)}}],
+        "dataPoint": [{"properties": {"fill": {"solid": {"color": {"expr": measure_ref("Color Team Bar")}}}}, "selector": each}],
+        "labels": [{"properties": {"show": lit(True), "color": color(INK), "fontSize": lit(11), "labelPosition": lit("OutsideEnd")}}],
+    }
+    team_obj["valueAxis"][0]["properties"]["end"] = lit(1.25)  # room for the % label past the bar
+    tv = titled(visual(page, "teams", "clusteredBarChart", 1310, 594, 500, 176, team_q, team_obj), "Forecast vs quota by team")
+    tv["visual"]["query"]["sortDefinition"] = {"sort": [{"field": column_ref("Fact - Forecast", "team"), "direction": "Ascending"}]}
+    # the "All" row carries no bar; keep it out so only East/West take up the axis
+    tv["filterConfig"] = {"filters": [{"name": vid(page, "teams-not-all"), "field": {"Column": {"Expression": {"SourceRef": {"Entity": "Fact - Forecast"}}, "Property": "team"}},
+        "type": "Categorical", "howCreated": "User", "filter": {"Version": 2, "From": [{"Name": "f", "Entity": "Fact - Forecast", "Type": 0}],
+        "Where": [{"Condition": {"Not": {"Expression": {"In": {"Expressions": [{"Column": {"Expression": {"SourceRef": {"Source": "f"}}, "Property": "team"}}],
+                                                               "Values": [[{"Literal": {"Value": "'All'"}}]]}}}}}]}}]}
+    vs.append(tv)
+    # forecast mix: one labelled bar per part (won / open deals / new deals) so no hover is needed
+    mix_q = {"Category": {"projections": [c("Dimension - Forecast Part", "part", "Part")]},
+             "Y": {"projections": [m("Forecast Part Value", "Amount")]}}
+    mix_obj = {
+        "legend": [{"properties": {"show": lit(False)}}],
+        "valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False), "start": lit(0)}}],
+        "categoryAxis": [{"properties": {"showAxisTitle": lit(False), "labelColor": color(INK), "fontSize": lit(11), "innerPadding": lit(30)}}],
+        "dataPoint": [{"properties": {"fill": {"solid": {"color": {"expr": measure_ref("Color Forecast Part")}}}}, "selector": each}],
+        "labels": [{"properties": {"show": lit(True), "color": color(INK), "fontSize": lit(11), "labelPosition": lit("OutsideEnd"),
+                                   "labelDisplayUnits": lit(1000000), "labelPrecision": lint(2)}}],
+    }
+    mv = titled(visual(page, "composition", "clusteredBarChart", 1310, 772, 500, 214, mix_q, mix_obj), "Forecast mix",
+                "Parts of the expected quarter total")
+    mv["visual"]["query"]["sortDefinition"] = {"sort": [{"field": column_ref("Dimension - Forecast Part", "part"), "direction": "Ascending"}]}
+    vs.append(mv)
     return vs
 
 
@@ -401,11 +462,99 @@ def accuracy_page(page):
     return vs
 
 
+def deal_page(page):
+    """Deal detail (hidden drill-through page). Native visuals; coordinates match deal_bg() in backgrounds.py."""
+    vs = [
+        synced(slicer(page, "week", 1120, 86, 152, 44, "Dimension - Snapshot Week", "week_label", descending=True), "AsOfWeek"),
+        card(page, "quarter", 1296, 84, 112, 48, "Selected Quarter", 12, bold=True, font="Segoe UI Semibold"),
+        image(page, "title", 168, 70, 640, 66, "DD Header SVG"),
+    ]
+    vs += kpi_cells(page, [("DD Win Chance", "DD Win Note", "Color DD Win Note"),
+                           ("DD Slip Risk", "DD Slip Note", "Color DD Slip Note"),
+                           ("DD At Risk", "DD At Risk Note", None),
+                           ("DD Close Date", "DD Close Note", "Color DD Close Note"),
+                           ("DD Days Quiet", "DD Quiet Note", "Color DD Quiet Note")], set(), thousands={"DD At Risk"})
+    sel = lambda t: {"metadata": f"_Measures.{t}"}
+    mexpr = lambda name: {"expr": measure_ref(name)}
+    each = {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}
+    # chance over time: native line chart on the weekly snapshots, stopping at the selected week
+    line_q = {"Category": {"projections": [c("Fact - Deal Week", "snapshot_week", "Week")]},
+              "Y": {"projections": [m("DD Win Line", "Win this quarter"), m("DD Slip Line", "Chance it slips")]},
+              "Tooltips": {"projections": [m("DD Stage Tooltip", "Stage")]}}
+    line_obj = {
+        "legend": [{"properties": {"show": lit(False)}}],
+        "valueAxis": [{"properties": {"start": lit(0), "end": lit(1), "showAxisTitle": lit(False), "gridlineStyle": lit("dotted"),
+                                      "gridlineColor": color("#E2E9F3"), "labelColor": color(MUTED)}}],
+        "categoryAxis": [{"properties": {"axisType": lit("Scalar"), "showAxisTitle": lit(False), "gridlineShow": lit(False),
+                                         "labelColor": color(MUTED), "end": mexpr("Selected Week")}}],
+        "dataPoint": [{"properties": {"fill": color(BLUE)}, "selector": sel("DD Win Line")},
+                      {"properties": {"fill": color(CORAL)}, "selector": sel("DD Slip Line")}],
+        "lineStyles": [{"properties": {"showMarker": lit(True), "markerShape": lit("circle"), "markerSize": lit(4)}},
+                       {"properties": {"strokeWidth": lit(3)}, "selector": sel("DD Win Line")},
+                       {"properties": {"strokeWidth": lit(2), "lineStyle": lit("dashed")}, "selector": sel("DD Slip Line")}],
+        "xAxisReferenceLine": [{"properties": {
+            "show": lit(True), "displayName": lit("Entered current stage"), "value": mexpr("DD Stage Entered"), "lineColor": color("#9AA9C0"),
+            "style": lit("dashed"), "transparency": lit(20), "position": lit("back"), "dataLabelShow": lit(True),
+            "dataLabelText": lit("Name"), "dataLabelColor": color(MUTED), "dataLabelHorizontalPosition": lit("right"),
+            "dataLabelVerticalPosition": lit("above")}, "selector": {"id": "1"}}],
+    }
+    vs.append(visual(page, "history", "lineChart", 108, 440, 1110, 540, line_q, line_obj))
+    # why the model says so: native bar chart, green = helps, red = hurts, strongest first
+    bar_q = {"Category": {"projections": [c("Fact - Deal Factors", "factor", "Reason")]},
+             "Y": {"projections": [m("DD Factor Impact", "Impact")]},
+             "Tooltips": {"projections": [m("DD Factor Direction", "Effect"), m("DD Factor Strength", "Strength")]}}
+    bar_obj = {
+        "legend": [{"properties": {"show": lit(False)}}],
+        "valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False)}}],
+        "categoryAxis": [{"properties": {"showAxisTitle": lit(False), "labelColor": color(INK), "fontSize": lit(10)}}],
+        "dataPoint": [{"properties": {"fill": {"solid": {"color": {"expr": measure_ref("Color DD Factor")}}}}, "selector": each}],
+        "labels": [{"properties": {"show": lit(False)}}],
+    }
+    bar = visual(page, "factors", "clusteredBarChart", 1280, 440, 530, 104, bar_q, bar_obj)
+    bar["visual"]["query"]["sortDefinition"] = {"sort": [{"field": measure_ref("DD Factor Strength"), "direction": "Descending"}]}
+    vs.append(bar)
+    # hygiene flags and recent activity: native tables
+    vs.append(small_table(page, "flags", 1280, 640, 530, 128,
+                          [(c("Dimension - Hygiene Flag", "flag", "Check"), 220), (m("DD Flag Mark", "Status"), 90), (m("DD Flag Detail", "This week"), 200)],
+                          colors={1: "Color DD Flag", 2: "Color DD Flag"}))
+    act = small_table(page, "activity", 1280, 862, 530, 130,
+                      [(c("Fact - Activities", "activity_date", "Date"), 80), (c("Fact - Activities", "activity_type", "Type"), 90),
+                       (m("DD Activity Subject", "Activity"), 340)])
+    act["visual"]["query"]["sortDefinition"] = {"sort": [{"field": column_ref("Fact - Activities", "activity_date"), "direction": "Descending"}]}
+    vs.append(act)
+    return vs
+
+
+def small_table(page, key, x, y, w, h, cols, colors=None):
+    """Compact native table: cols = [(projection, width)], colors = {column index: font color measure}."""
+    projections = []
+    for p, _ in cols:
+        p = dict(p)
+        p.pop("active", None)
+        projections.append(p)
+    qref = lambda i: projections[i]["queryRef"]
+    each = lambda q: {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": q}
+    values = [{"properties": {"fontColor": color(INK), "backColorPrimary": color("#FFFFFF"), "backColorSecondary": color("#FFFFFF"),
+                              "fontSize": lit(10), "fontFamily": lit("Segoe UI"), "wordWrap": lit(False)}}]
+    values += [{"properties": {"fontColor": {"solid": {"color": {"expr": measure_ref(mc)}}}}, "selector": each(qref(i))}
+               for i, mc in (colors or {}).items()]
+    objects = {
+        "grid": [{"properties": {"gridHorizontal": lit(False), "gridVertical": lit(False), "rowPadding": lit(3), "outlineStyle": lit(0)}}],
+        "columnHeaders": [{"properties": {"fontColor": color(MUTED), "backColor": color("#FFFFFF"), "fontSize": lit(8.5),
+                                          "fontFamily": lit("Segoe UI Semibold"), "wordWrap": lit(False), "outlineStyle": lit(0)}}],
+        "values": values,
+        "columnWidth": [{"properties": {"value": lit(wd)}, "selector": {"metadata": qref(i)}} for i, (_, wd) in enumerate(cols)],
+        "total": [{"properties": {"totals": lit(False)}}],
+    }
+    return visual(page, key, "tableEx", x, y, w, h, {"Values": {"projections": projections}}, objects)
+
+
 PAGES = {
     "Forecast": {"builder": forecast_page, "bg": "bg_forecast.png"},
     "Deal Risk": {"builder": risk_page, "bg": "bg_risk.png", "id_key": "Deal risk"},  # id_key keeps the original page id
     "Conversion": {"builder": conversion_page, "bg": "bg_conversion.png"},
     "Accuracy": {"builder": accuracy_page, "bg": "bg_accuracy.png"},
+    "Deal detail": {"builder": deal_page, "bg": "bg_deal.png", "drillthrough": True},
 }
 
 
@@ -446,6 +595,26 @@ def nav_button(page, key, x, target_id, target_name):
     return visual(page, key, "image", x, 80, 50, 50, None, objects, link, z=3000)
 
 
+def back_button(page):
+    """Back action over the drill-through page's arrow icon (returns to the page the user drilled from)."""
+    v = nav_button(page, "back", 86, "", "")
+    v["position"].update({"x": 86, "y": 74, "width": 62, "height": 62})
+    v["visual"]["visualContainerObjects"]["visualLink"] = [{"properties": {"show": lit(True), "type": lit("Back"),
+                                                                          "tooltip": lit("Back")}}]
+    return v
+
+
+def drillthrough_binding():
+    """Hidden page that drills through on one deal (right-click a deal in a table that shows deal_label)."""
+    field = {"Column": {"Expression": {"SourceRef": {"Entity": "Dimension - Deal"}}, "Property": "deal_label"}}
+    return {
+        "visibility": "HiddenInViewMode",
+        "pageBinding": {"name": "DealDetailDrill", "type": "Drillthrough",
+                        "parameters": [{"name": "DealDetailDeal", "boundFilter": "DealDetailFilter", "fieldExpr": field}]},
+        "filterConfig": {"filters": [{"name": "DealDetailFilter", "field": field, "type": "Categorical", "howCreated": "Drillthrough"}]},
+    }
+
+
 def page_ids(pages_meta):
     return {display: (pages_meta["pageOrder"][0] if display == "Forecast" else vid("page", spec.get("id_key", display)))
             for display, spec in PAGES.items()}
@@ -474,9 +643,15 @@ def write(report_dir: Path, bg_dir: Path):
         page_id = pages_meta["pageOrder"][0] if display == "Forecast" else vid("page", spec.get("id_key", display))
         pdir = d / "pages" / page_id
         (pdir / "visuals").mkdir(parents=True, exist_ok=True)
-        (pdir / "page.json").write_text(json.dumps(page_json(page_id, display, bg), indent=2))
+        pj = page_json(page_id, display, bg)
+        if spec.get("drillthrough"):
+            pj.update(drillthrough_binding())
+        (pdir / "page.json").write_text(json.dumps(pj, indent=2))
+        main = [n for n, sp in PAGES.items() if not sp.get("drillthrough")]
         navs = [nav_button(page_id, f"nav{i}", NAV_X[i], ids[name], name)
-                for i, name in enumerate(PAGES) if name != display]  # no button on the current page's own icon
+                for i, name in enumerate(main) if name != display]  # no button on the current page's own icon
+        if spec.get("drillthrough"):
+            navs.append(back_button(page_id))
         for vis in spec["builder"](page_id) + navs:
             vdir = pdir / "visuals" / vis["name"]
             vdir.mkdir(parents=True, exist_ok=True)

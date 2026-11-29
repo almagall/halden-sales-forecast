@@ -65,6 +65,11 @@
       "type": "RegisteredResources",
       "items": [
         {
+          "name": "bg_deal.png",
+          "path": "bg_deal.png",
+          "type": "Image"
+        },
+        {
           "name": "bg_accuracy.png",
           "path": "bg_accuracy.png",
           "type": "Image"

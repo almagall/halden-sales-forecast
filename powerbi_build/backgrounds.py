@@ -78,8 +78,11 @@ def frame(page_icon, title, subtitle, active, pills):
             f'{pill_html}{nav}')
 
 
-def kpi_strip(labels):
-    """labels: [(icon, text)]. Label row sits inside each cell; values and notes are visuals on top."""
+def kpi_strip(labels=None, n=5):
+    """labels: [(icon, text)] draws the label row; labels=None leaves it to the cards' own titles (native)."""
+    if labels is None:
+        cells = "".join('<div class="cell"><div class="klab"></div><div class="rule"></div></div>' for _ in range(n))
+        return f'<div class="a card strip" style="left:86px;top:176px;width:1748px;height:150px">{cells}</div>'
     cells = "".join(f'<div class="cell"><div class="klab"><div class="chip">{icon(ic, C["blue"], 14)}</div>{lab}</div>'
                     f'<div class="rule"></div></div>' for ic, lab in labels)
     return f'<div class="a card strip" style="left:86px;top:176px;width:1748px;height:150px">{cells}</div>'
@@ -92,18 +95,9 @@ def panel(x, y, w, h, title="", sub="", extra=""):
 
 def forecast_bg():
     body = frame("grid", "Forecast", "Will we hit the quarter?", "Forecast", [(680, 270), (964, 116)])  # team buttons draw their own pills
-    body += kpi_strip([("target", "Quota"), ("check", "Won to date"), ("trend", "Forecast P50"),
-                       ("range", "Range P10–P90"), ("layers", "Pipeline coverage")])
-    legend = (
-        '<div class="a lg" style="right:36px;top:34px">'
-        f'<span><i style="width:22px;border-top:3px solid {C["blue"]}"></i>Model P50</span>'
-        '<span><i style="width:18px;height:10px;border-radius:3px;background:rgba(47,127,234,.16)"></i>P10–P90 range</span>'
-        '<span><i style="width:22px;border-top:2px dashed #7C8BA1"></i>CRM stage-weighted</span>'
-        f'<span><i style="width:22px;border-top:3px dotted {C["sky"]}"></i>Rep commit</span></div>')
-    body += panel(86, 356, 1170, 642, "Forecast by week", "How each method’s call has moved this quarter", legend)
-    body += panel(1288, 356, 546, 642, "Quarter outlook", "",
-                  f'<div class="a sec" style="left:30px;top:358px">Forecast vs quota by team</div>'
-                  f'<div class="a sec" style="left:30px;top:500px">Where the forecast comes from</div>')
+    body += kpi_strip(n=4)  # KPI labels are the cards' own titles
+    body += panel(86, 356, 1170, 642)  # titles are on the visuals
+    body += panel(1288, 356, 546, 642)
     return body
 
 
@@ -145,7 +139,22 @@ def accuracy_bg():
     return body
 
 
-PAGES = {"bg_forecast.png": forecast_bg, "bg_risk.png": risk_bg, "bg_conversion.png": conversion_bg, "bg_accuracy.png": accuracy_bg}
+def deal_bg():
+    """Deal detail drill-through: back arrow in place of the page icon; the title is a visual (it depends on the deal)."""
+    ICONS.setdefault("back", '<path d="M14.5 5l-7 7 7 7" fill="none" stroke-width="2.4"/>')
+    body = frame("back", "", "", "", [(1010, 270), (1294, 116)])
+    body += kpi_strip([("target", "Win this quarter"), ("down", "Chance it slips"), ("tag", "$ at risk"),
+                       ("calendar", "Close date"), ("clock", "Days since last activity")])
+    legend = ('<div class="a lg" style="right:36px;top:34px"><span><i style="width:22px;border-top:3px solid #2F7FEA"></i>Win this quarter</span>'
+              '<span><i style="width:22px;border-top:2px dashed #E8607A"></i>Chance it slips to a later quarter</span></div>')
+    body += panel(86, 356, 1148, 642, "Chance over time", "Each week up to the selected week · dashed line = entered current stage", legend)
+    body += panel(1254, 356, 580, 192, "Why the model says so", "Top reasons behind this week’s score")
+    body += panel(1254, 560, 580, 210, "Hygiene flags", "As of the selected week")
+    body += panel(1254, 782, 580, 216, "Recent activity", "Last 5 touches up to the selected week")
+    return body
+
+
+PAGES = {"bg_deal.png": deal_bg, "bg_forecast.png": forecast_bg, "bg_risk.png": risk_bg, "bg_conversion.png": conversion_bg, "bg_accuracy.png": accuracy_bg}
 
 
 def render(out_dir: Path):

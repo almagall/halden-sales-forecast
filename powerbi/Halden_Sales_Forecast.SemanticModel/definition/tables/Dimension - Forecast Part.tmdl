@@ -1,0 +1,24 @@
+table 'Dimension - Forecast Part'
+	lineageTag: 9ae40b66-9ebb-5399-8b8a-b26b8fa808cc
+
+	column part_order
+		dataType: int64
+		isHidden
+		lineageTag: 6a4a662b-87f2-5b49-a4fc-61fbc52a2250
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [part_order]
+
+	column part
+		dataType: string
+		lineageTag: 3c0c4a0f-1dfb-5152-b043-1729ffc1182f
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [part]
+		sortByColumn: part_order
+
+	partition 'Dimension - Forecast Part' = calculated
+		mode: import
+		source = DATATABLE ( "part_order", INTEGER, "part", STRING, { { 1, "Won to date" }, { 2, "Open deals" }, { 3, "New deals" } } )
+
+	annotation PBI_Id = 8a7002122cf15efb8a09ea694ad99224

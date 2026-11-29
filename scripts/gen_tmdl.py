@@ -59,7 +59,7 @@ TYPES = {
 SORT_BY = {("dim_snapshot_week", "week_label"): "snapshot_week", ("dim_stage", "stage"): "stage_order"}
 
 # column display formats (e.g. week numbers shown as W1, W2 on chart axes)
-FORMATS = {("rpt_forecast_weekly", "week_of_quarter"): '"W"0'}
+FORMATS = {("rpt_forecast_weekly", "week_of_quarter"): '"W"0', ("rpt_activities", "activity_date"): "mmm d"}
 
 # calculated columns added after the view's columns (DAX; computed in the model, nothing changes in the database)
 CALC_COLUMNS = {

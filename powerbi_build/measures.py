@@ -103,11 +103,22 @@ forecast_lookup("Rep Commit", "rep_commit")
 forecast_lookup("Forecast P50 Last Week", "model_p50", week_offset=7)
 forecast_lookup("Forecast P10 Last Week", "model_p10", week_offset=7)
 forecast_lookup("Forecast P90 Last Week", "model_p90", week_offset=7)
-forecast_lookup("Quota Last Week", "quota", week_offset=7)
-forecast_lookup("Won to Date Last Week", "won_to_date", week_offset=7)
 add("Forecast", "Gap to Quota", "[Forecast P50] - [Quarter Quota]", MONEY_M)
 add("Forecast", "Forecast % of Quota", "DIVIDE ( [Forecast P50], [Quarter Quota] )", PCT)
-add("Forecast", "Pace Target to Date", "[Quarter Quota] * DIVIDE ( [Selected Week of Quarter] - 1, [Weeks in Quarter] )", MONEY_M)
+add("Forecast", "Usual Share Closed by Now", f"""
+-- median share of the final total that had closed by this week of the quarter, across quarters that finished
+-- before the selected one (no hindsight). Compares shares, not dollars, so bigger and smaller quarters line up.
+VAR _q = [Selected Quarter]
+VAR _wk = [Selected Week of Quarter]
+VAR _team = [Selected Team]
+VAR _past = CALCULATETABLE ( VALUES ( {F}[quarter] ), REMOVEFILTERS ( {F} ), {F}[quarter] < _q, {F}[team] = _team )
+VAR _shares = ADDCOLUMNS ( _past, "@share",
+    VAR _pq = {F}[quarter]
+    VAR _won = CALCULATE ( MAX ( {F}[won_to_date] ), REMOVEFILTERS ( {F} ), {F}[quarter] = _pq, {F}[team] = _team, {F}[week_of_quarter] = _wk )
+    VAR _final = CALCULATE ( MAX ( {F}[actual] ), REMOVEFILTERS ( {F} ), {F}[quarter] = _pq, {F}[team] = _team )
+    RETURN DIVIDE ( _won, _final ) )
+RETURN MEDIANX ( FILTER ( _shares, NOT ISBLANK ( [@share] ) ), [@share] )""", PCT)
+add("Forecast", "Pace Target to Date", "[Quarter Quota] * [Usual Share Closed by Now]", MONEY_M)
 add("Forecast", "Won vs Pace", "[Won to Date] - [Pace Target to Date]", MONEY_M)
 add("Forecast", "Open Pipeline This Quarter", f"""
 VAR _week = [Selected Week]
@@ -129,9 +140,6 @@ RETURN
         {DW}[closes_this_quarter] = TRUE (),
         {TEAM_FILTER}
     )""", MONEY_M)
-add("Forecast", "Pipeline Coverage", "DIVIDE ( [Open Pipeline This Quarter], [Quarter Quota] - [Won to Date] )", '0.0"×"')
-add("Forecast", "Pipeline Coverage Last Week",
-    "DIVIDE ( [Open Pipeline This Quarter Last Week], [Quota Last Week] - [Won to Date Last Week] )", '0.0"×"')
 
 # ---------------------------------------------------------------- trend (axis: 'Fact - Forecast'[week_of_quarter])
 trend("Trend Model P50", "model_p50")
@@ -152,10 +160,6 @@ RETURN
         CALCULATE ( MAX ( {F}[actual] ), {F}[quarter] = _quarter, {F}[team] = _team )
     )""", MONEY_M)
 
-add("Forecast trend", "Trend P50 Latest", f"""
--- one point at the selected week: carries the end-of-line marker and label
-VAR _w = SELECTEDVALUE ( {F}[week_of_quarter] )
-RETURN IF ( _w = [Selected Week of Quarter], [Trend Model P50] )""", MONEY_M)
 for nm, agg, fn, cols in (
     ("Trend Axis Min", "MINX", "FLOOR ( _v - 250000, 1000000 )", ("model_p10", "crm_expected", "rep_commit", "quota")),
     ("Trend Axis Max", "MAXX", "CEILING ( _v + 250000, 1000000 )", ("model_p90", "crm_expected", "rep_commit", "quota")),
@@ -184,13 +188,13 @@ def money_text(expr):
 
 
 add("Text", "Quota Note", f"""
-VAR _quarter = [Selected Quarter]
-VAR _team = [Selected Team]
-VAR _reps = CALCULATE ( DISTINCTCOUNT ( 'Fact - Rep Quarter'[owner_id] ), 'Fact - Rep Quarter'[quarter] = _quarter, {TEAM_FILTER} )
-RETURN _quarter & "  ·  " & _reps & " reps\"""")
+-- what is still left to close this quarter (as of the selected week)
+VAR _left = [Quarter Quota] - [Won to Date]
+RETURN IF ( _left <= 0, "Quota reached", {money_text("_left")} & " remaining" )""")
 add("Text", "Won vs Pace Text", f"""
 VAR _v = [Won vs Pace]
-RETURN IF ( _v < 0, "▼ ", "▲ " ) & {money_text("_v")} & IF ( _v < 0, " behind pace", " ahead of pace" )""")
+RETURN IF ( ISBLANK ( [Usual Share Closed by Now] ), "No pace history yet",
+    IF ( _v < 0, "▼ ", "▲ " ) & {money_text("_v")} & IF ( _v < 0, " behind usual pace", " ahead of usual pace" ) )""")
 add("Text", "Forecast vs Quota Text", """
 VAR _v = [Forecast % of Quota] - 1
 RETURN IF ( _v < 0, "▼ ", "▲ " ) & FORMAT ( ABS ( _v ), "0.0%" ) & IF ( _v < 0, " below quota", " above quota" )""")
@@ -205,75 +209,16 @@ RETURN
         ISBLANK ( _before ), "First week of history",
         IF ( _d <= 0, "▼ narrower by ", "▲ wider by " ) & FORMAT ( ABS ( _d ) / 1000000, "$0.00" ) & "M vs last wk"
     )""")
-add("Text", "Coverage Change Text", """
-VAR _d = [Pipeline Coverage] - [Pipeline Coverage Last Week]
-RETURN
-    SWITCH (
-        TRUE (),
-        ISBLANK ( [Pipeline Coverage Last Week] ), "First week of history",
-        ROUND ( _d, 1 ) = 0, "– flat vs last wk",
-        IF ( _d < 0, "▼ ", "▲ " ) & FORMAT ( ABS ( _d ), "0.0" ) & "× vs last wk"
-    )""")
 add("Text", "Gap to Quota Text", f"""
 VAR _v = [Gap to Quota]
 RETURN IF ( _v < 0, "−", "+" ) & {money_text("_v")}""")
-add("Colors", "Color Won vs Pace", f'IF ( [Won vs Pace] < 0, "{BAD_HEX}", "{GOOD_HEX}" )')
+add("Colors", "Color Won vs Pace", f'IF ( ISBLANK ( [Usual Share Closed by Now] ), "{NEUTRAL_HEX}", IF ( [Won vs Pace] < 0, "{BAD_HEX}", "{GOOD_HEX}" ) )')
 add("Colors", "Color Forecast vs Quota", f'IF ( [Forecast % of Quota] < 1, "{BAD_HEX}", "{GOOD_HEX}" )')
 add("Colors", "Color Range Change", f"""
 VAR _d = ( [Forecast P90] - [Forecast P10] ) - ( [Forecast P90 Last Week] - [Forecast P10 Last Week] )
 RETURN IF ( _d <= 0, "{GOOD_HEX}", "{BAD_HEX}" )""")
-add("Colors", "Color Coverage Change", f"""
-VAR _d = [Pipeline Coverage] - [Pipeline Coverage Last Week]
-RETURN SWITCH ( TRUE (), ISBLANK ( [Pipeline Coverage Last Week] ) || ROUND ( _d, 1 ) = 0, "{NEUTRAL_HEX}", _d < 0, "{BAD_HEX}", "{GOOD_HEX}" )""")
 
 # ---------------------------------------------------------------- SVG visuals (dataCategory = ImageUrl)
-add("Visuals", "Chance Ring SVG", f"""
--- 48 ticks drawn as ONE dashed circle (pathLength 480: 4 on, 6 off), so spacing is exact at any size;
--- the blue circle repeats the dash pattern only for the share of ticks earned
-VAR _p = [Chance to Hit Quota]
-VAR _k = IF ( ISBLANK ( _p ), 0, ROUND ( _p * 48, 0 ) )
-VAR _blue = REPT ( "4 6 ", _k ) & "0 480"
-VAR _ring = "<circle cx='100' cy='100' r='80' fill='none' stroke-width='18' pathLength='480' transform='rotate(-91.5 100 100)' "
-VAR _big = IF ( ISBLANK ( _p ), "–", FORMAT ( _p, "0%" ) )
-VAR _cap = IF ( ISBLANK ( _p ), "not scored this week", "chance to hit quota" )
-RETURN
-    -- a week without a score shows an empty dial instead of disappearing
-    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'>"
-        & _ring & "stroke='rgb(210,222,239)' stroke-dasharray='4 6'/>"
-        & _ring & "stroke='{BLUE}' stroke-dasharray='" & _blue & "'/>"
-        & "<text x='100' y='108' text-anchor='middle' font-family='Segoe UI' font-weight='300' font-size='44' fill='{INK}'>"
-        & _big & "</text>"
-        & "<text x='100' y='132' text-anchor='middle' font-family='Segoe UI' font-size='12' fill='{MUTED}'>" & _cap & "</text></svg>\"""", category="ImageUrl")
-add("Visuals", "Quarter Stepper SVG", f"""
-VAR _current = [Selected Week of Quarter]
-VAR _total = [Weeks in Quarter]
-VAR _w = 480
-VAR _dots =
-    CONCATENATEX (
-        GENERATESERIES ( 1, _total ),
-        VAR _cx = 14 + ( _w - 28 ) * ( [Value] - 1 ) / ( _total - 1 )
-        RETURN
-            SWITCH (
-                TRUE (),
-                [Value] < _current, "<circle cx='" & FORMAT ( _cx, "0.0" ) & "' cy='22' r='7' fill='{BLUE}'/>",
-                [Value] = _current,
-                    "<circle cx='" & FORMAT ( _cx, "0.0" ) & "' cy='22' r='13' fill='{BLUE}' fill-opacity='0.2'/>"
-                        & "<circle cx='" & FORMAT ( _cx, "0.0" ) & "' cy='22' r='9' fill='{BLUE}'/>",
-                "<circle cx='" & FORMAT ( _cx, "0.0" ) & "' cy='22' r='7' fill='white' stroke='{LINE}' stroke-width='2'/>"
-            ),
-        "",
-        [Value], ASC
-    )
-VAR _xNow = 14 + ( _w - 28 ) * ( _current - 1 ) / ( _total - 1 )
-RETURN
-    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 60'>"
-        & "<line x1='14' x2='466' y1='22' y2='22' stroke='{LINE}' stroke-width='3'/>"
-        & "<line x1='14' x2='" & FORMAT ( _xNow, "0.0" ) & "' y1='22' y2='22' stroke='{BLUE}' stroke-width='3'/>"
-        & _dots
-        & "<text x='14' y='54' font-family='Segoe UI' font-size='12' fill='{MUTED}' text-anchor='start'>W1</text>"
-        & "<text x='" & FORMAT ( _xNow, "0.0" ) & "' y='54' font-family='Segoe UI' font-size='12' fill='{INK}' text-anchor='middle'>W" & _current & "</text>"
-        & "<text x='466' y='54' font-family='Segoe UI' font-size='12' fill='{MUTED}' text-anchor='end'>W" & _total & "</text></svg>\"""",
-    category="ImageUrl")
 add("Visuals", "Team Dots SVG", f"""
 VAR _p = [Forecast % of Quota]
 VAR _n = 12
@@ -291,110 +236,40 @@ RETURN
     IF ( NOT ISBLANK ( _p ), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 290 20'>" & _dots & "</svg>" )""",
     category="ImageUrl")
 
-add("Visuals", "Outlook Note SVG", f"""
-VAR _txt = "as of week " & [Selected Week of Quarter] & "  ·  " & [Model Version Label]
-RETURN
-    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 30'>"
-        & "<text x='298' y='20' text-anchor='end' font-family='Segoe UI' font-style='italic' font-size='13' fill='{MUTED}'>"
-        & _txt & "</text></svg>\"""", category="ImageUrl")
-add("Visuals", "Forecast Mix SVG", f"""
--- where the expected total comes from: already won + open deals + deals not created yet.
--- Layered rounded bars give rounded outer ends with square joins between segments.
-VAR _won = [Won to Date]
-VAR _open = [Expected from Open Deals]
-VAR _new = [Expected from New Deals]
-VAR _tot = _won + _open + _new
-VAR _x1 = 486 * DIVIDE ( _won, _tot )
-VAR _x2 = 486 * DIVIDE ( _won + _open, _tot )
-VAR _s1 = FORMAT ( _x1, "0.0" )
-VAR _s2 = FORMAT ( _x2, "0.0" )
-VAR _mid = FORMAT ( MIN ( MAX ( ( _x1 + _x2 ) / 2, 150 ), 336 ), "0.0" )
-RETURN
-    IF (
-        _tot > 0 && NOT ISBLANK ( _open ),
-        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 486 80'>"
-            & "<rect x='0' y='14' width='486' height='22' rx='11' fill='rgb(185,198,216)'/>"
-            & "<rect x='0' y='14' width='" & _s2 & "' height='22' rx='11' fill='{SKY}'/>"
-            & "<rect x='" & FORMAT ( MAX ( _x2 - 11, 0 ), "0.0" ) & "' y='14' width='11' height='22' fill='{SKY}'/>"
-            & "<rect x='0' y='14' width='" & _s1 & "' height='22' rx='11' fill='{BLUE}'/>"
-            & "<rect x='" & FORMAT ( MAX ( _x1 - 11, 0 ), "0.0" ) & "' y='14' width='11' height='22' fill='{BLUE}'/>"
-            & "<rect x='" & FORMAT ( _x1 - 1.5, "0.0" ) & "' y='12' width='3' height='26' fill='white'/>"
-            & "<rect x='" & FORMAT ( _x2 - 1.5, "0.0" ) & "' y='12' width='3' height='26' fill='white'/>"
-            & "<text x='" & "0" & "' y='64' text-anchor='start' font-family='Segoe UI' font-size='14' fill='{MUTED}'>Won "
-            & "<tspan font-weight='600' fill='{INK}'>" & FORMAT ( _won / 1000000, "$#,0.00" ) & "M</tspan></text>"
-            & "<text x='" & _mid & "' y='64' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='{MUTED}'>Open "
-            & "<tspan font-weight='600' fill='{INK}'>" & FORMAT ( _open / 1000000, "$#,0.00" ) & "M</tspan></text>"
-            & "<text x='" & "486" & "' y='64' text-anchor='end' font-family='Segoe UI' font-size='14' fill='{MUTED}'>New "
-            & "<tspan font-weight='600' fill='{INK}'>" & FORMAT ( _new / 1000000, "$#,0.00" ) & "M</tspan></text>"
-            & "</svg>"
-    )""", category="ImageUrl")
-add("Visuals", "Range Ladder SVG", f"""
-VAR _rows = {{ ( "P90", [Forecast P90], 0 ), ( "P50", [Forecast P50], 1 ), ( "P10", [Forecast P10], 2 ) }}
-VAR _body =
-    CONCATENATEX (
-        _rows,
-        VAR _y = 26 + 46 * [Value3]
-        VAR _mid = [Value1] = "P50"
-        RETURN
-            "<circle cx='12' cy='" & _y & "' r='" & IF ( _mid, "7", "5" ) & "' fill='" & IF ( _mid, "{BLUE}", "{SKY}" ) & "'/>"
-                & "<text x='34' y='" & ( _y + 5 ) & "' font-family='Segoe UI' font-size='14' fill='{MUTED}'>" & [Value1] & "</text>"
-                & "<text x='246' y='" & ( _y + 7 ) & "' text-anchor='end' font-family='Segoe UI' font-size='" & IF ( _mid, "22", "17" )
-                & "' font-weight='" & IF ( _mid, "600", "400" ) & "' fill='{INK}'>" & FORMAT ( [Value2] / 1000000, "$#,0.00" ) & "M</text>",
-        "",
-        [Value3], ASC
-    )
-RETURN
-    IF (
-        NOT ISBLANK ( [Forecast P50] ),
-        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 250 150'>"
-            & "<line x1='12' x2='12' y1='26' y2='118' stroke='{LINE}' stroke-width='3'/>" & _body & "</svg>"
-    )""", category="ImageUrl")
-add("Visuals", "Team Bars SVG", f"""
+# ---- Forecast page, quarter outlook panel (native visuals: gauge, bar chart, 100% stacked bar, card)
+add("Visuals", "Gauge Min", "0", PCT)
+add("Visuals", "Gauge Max", "1", PCT)
+add("Visuals", "Outlook Note Text", '"As of week " & [Selected Week of Quarter] & "  ·  " & [Model Version Label]')
+add("Visuals", "Team % of Quota", f"""
+-- each team's model P50 as a share of its quota in the selected week (category = {F}[team]; the 'All' row stays blank)
 VAR _week = [Selected Week]
+VAR _t = SELECTEDVALUE ( {F}[team] )
+RETURN
+    IF ( _t <> "All",
+        DIVIDE (
+            CALCULATE ( MAX ( {F}[model_p50] ), REMOVEFILTERS ( {F}[snapshot_week] ), {F}[snapshot_week] = _week ),
+            CALCULATE ( MAX ( {F}[quota] ), REMOVEFILTERS ( {F}[snapshot_week] ), {F}[snapshot_week] = _week ) ) )""", PCT)
+add("Visuals", "Color Team Bar", f"""
+-- green at or above quota, blue below; the team not selected in the header is greyed out
 VAR _sel = [Selected Team]
-VAR _teams =
-    CALCULATETABLE (
-        ADDCOLUMNS (
-            SUMMARIZE ( {F}, {F}[team] ),
-            "@p", DIVIDE ( CALCULATE ( MAX ( {F}[model_p50] ) ), CALCULATE ( MAX ( {F}[quota] ) ) )
-        ),
-        REMOVEFILTERS ( {F} ),
-        {F}[snapshot_week] = _week,
-        {F}[team] <> "All"
-    )
-VAR _body =
-    CONCATENATEX (
-        _teams,
-        VAR _t = {F}[team]
-        VAR _i = COUNTROWS ( FILTER ( _teams, {F}[team] < _t ) )
-        VAR _y = 20 + 42 * _i
-        VAR _p = [@p]
-        VAR _filled = ROUND ( MIN ( _p, 1 ) * 12, 0 )
-        VAR _color = IF ( _p >= 1, "{TEAL}", "{BLUE}" )
-        VAR _dots =
-            CONCATENATEX (
-                GENERATESERIES ( 1, 12 ),
-                "<ellipse cx='" & ( 92 + ( [Value] - 1 ) * 24 ) & "' cy='" & _y & "' rx='9' ry='7' "
-                    & IF ( [Value] <= _filled, "fill='" & _color & "'", "fill='none' stroke='" & _color & "' stroke-width='1.6'" ) & "/>",
-                "",
-                [Value], ASC
-            )
-        RETURN
-            "<g opacity='" & IF ( _sel = "All" || _sel = _t, "1", "0.35" ) & "'>"
-                & "<text x='0' y='" & ( _y + 5 ) & "' font-family='Segoe UI' font-size='14' fill='{INK}'>" & _t & "</text>" & _dots
-                & "<text x='486' y='" & ( _y + 5 ) & "' text-anchor='end' font-family='Segoe UI' font-size='14' font-weight='600' fill='{INK}'>"
-                & FORMAT ( _p, "0%" ) & "</text></g>",
-        "",
-        {F}[team], ASC
-    )
-RETURN IF ( NOT ISEMPTY ( _teams ), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 486 100'>" & _body & "</svg>" )""",
-    category="ImageUrl")
+VAR _t = SELECTEDVALUE ( {F}[team] )
+VAR _p = [Team % of Quota]
+RETURN SWITCH ( TRUE (), _sel <> "All" && _t <> _sel, "#C9D4E3", _p >= 1, "{GOOD_HEX}", "#2F7FEA" )""")
+
+
+add("Visuals", "Forecast Part Value", """
+-- Forecast mix: each part of the expected quarter total (category = 'Dimension - Forecast Part'[part])
+SWITCH ( SELECTEDVALUE ( 'Dimension - Forecast Part'[part_order] ),
+    1, [Won to Date], 2, [Expected from Open Deals], 3, [Expected from New Deals] )""", MONEY_M)
+add("Visuals", "Color Forecast Part", """
+SWITCH ( SELECTEDVALUE ( 'Dimension - Forecast Part'[part_order] ), 1, "#2F7FEA", 2, "#38BDF8", "#B9C6D8" )""")
 
 
 # page modules register their measures into the same table
 from . import measures_risk  # noqa: E402,F401
 from . import measures_conv  # noqa: E402,F401
 from . import measures_acc  # noqa: E402,F401
+from . import measures_deal  # noqa: E402,F401
 
 
 def tmdl() -> str:
@@ -435,6 +310,63 @@ def tmdl() -> str:
         "",
     ]
     return "\n".join(out)
+
+
+def hygiene_flag_tmdl() -> str:
+    """'Dimension - Hygiene Flag': the five CRM hygiene checks as rows, for the Deal detail flags table."""
+    t = lambda k: uuid.uuid5(uuid.NAMESPACE_URL, f"halden/HygieneFlag/{k}")
+    rows = ", ".join(f'{{ {i}, "{n}" }}' for i, n in enumerate(
+        ["No activity in 14+ days", "Close date passed", "Close date pushed 2+ times", "Stuck in stage", "No next step"], 1))
+    dax = f'DATATABLE ( "flag_order", INTEGER, "flag", STRING, {{ {rows} }} )'
+    return "\n".join([
+        "table 'Dimension - Hygiene Flag'",
+        f"\tlineageTag: {t('table')}",
+        "",
+        "\tcolumn flag_order",
+        "\t\tdataType: int64",
+        "\t\tisHidden",
+        f"\t\tlineageTag: {t('flag_order')}",
+        "\t\tsummarizeBy: none",
+        "\t\tisNameInferred",
+        "\t\tsourceColumn: [flag_order]",
+        "",
+        "\tcolumn flag",
+        "\t\tdataType: string",
+        f"\t\tlineageTag: {t('flag')}",
+        "\t\tsummarizeBy: none",
+        "\t\tisNameInferred",
+        "\t\tsourceColumn: [flag]",
+        "\t\tsortByColumn: flag_order",
+        "",
+        "\tpartition 'Dimension - Hygiene Flag' = calculated",
+        "\t\tmode: import",
+        f"\t\tsource = {dax}",
+        "",
+        "\tannotation PBI_Id = " + t("id").hex,
+        "",
+    ])
+
+
+def calc_table_tmdl(table, cols, dax, sort_col=None):
+    """Small calculated (DAX) table; cols = [(name, dataType, hidden)]."""
+    t = lambda k: uuid.uuid5(uuid.NAMESPACE_URL, f"halden/{table}/{k}")
+    lines = [f"table '{table}'", f"\tlineageTag: {t('table')}", ""]
+    for name, dtype, hidden in cols:
+        lines += [f"\tcolumn {name}", f"\t\tdataType: {dtype}"] + (["\t\tisHidden"] if hidden else []) + [
+            f"\t\tlineageTag: {t(name)}", "\t\tsummarizeBy: none", "\t\tisNameInferred", f"\t\tsourceColumn: [{name}]"]
+        if sort_col and not hidden:
+            lines.append(f"\t\tsortByColumn: {sort_col}")
+        lines.append("")
+    lines += [f"\tpartition '{table}' = calculated", "\t\tmode: import", f"\t\tsource = {dax}", "",
+              "\tannotation PBI_Id = " + t("id").hex, ""]
+    return "\n".join(lines)
+
+
+def forecast_part_tmdl() -> str:
+    """'Dimension - Forecast Part': won / open deals / new deals as rows, so the Forecast mix bar chart gets axis labels."""
+    return calc_table_tmdl("Dimension - Forecast Part", [("part_order", "int64", True), ("part", "string", False)],
+                           'DATATABLE ( "part_order", INTEGER, "part", STRING, { { 1, "Won to date" }, { 2, "Open deals" }, { 3, "New deals" } } )',
+                           sort_col="part_order")
 
 
 def team_filter_tmdl() -> str:

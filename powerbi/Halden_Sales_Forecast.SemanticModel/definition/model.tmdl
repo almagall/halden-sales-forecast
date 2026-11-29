@@ -32,6 +32,8 @@ ref table 'Fact - Feature Drift'
 ref table 'Fact - Model Versions'
 ref table _Measures
 ref table 'Dimension - Team Filter'
+ref table 'Dimension - Hygiene Flag'
+ref table 'Dimension - Forecast Part'
 
 ref cultureInfo en-US
 
