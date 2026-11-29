@@ -22,3 +22,4 @@ table 'Dimension - Forecast Part'
 		source = DATATABLE ( "part_order", INTEGER, "part", STRING, { { 1, "Won to date" }, { 2, "Open deals" }, { 3, "New deals" } } )
 
 	annotation PBI_Id = 8a7002122cf15efb8a09ea694ad99224
+

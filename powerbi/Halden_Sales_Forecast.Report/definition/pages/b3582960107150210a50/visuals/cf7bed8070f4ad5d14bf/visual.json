@@ -935,7 +935,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'How each method\u2019s call has moved this quarter \u00b7 shaded band = P10\u2013P90 range'"
+                  "Value": "'How each method’s call has moved this quarter · shaded band = P10–P90 range'"
                 }
               }
             },

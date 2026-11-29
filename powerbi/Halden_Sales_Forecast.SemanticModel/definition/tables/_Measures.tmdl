@@ -251,23 +251,6 @@ table _Measures
 		displayFolder: Forecast
 		lineageTag: 395f3059-8888-57a7-97de-d2ca1180a1ae
 
-	measure 'Usual Share Closed by Now' =
-			-- median share of the final total that had closed by this week of the quarter, across quarters that finished
-			-- before the selected one (no hindsight). Compares shares, not dollars, so bigger and smaller quarters line up.
-			VAR _q = [Selected Quarter]
-			VAR _wk = [Selected Week of Quarter]
-			VAR _team = [Selected Team]
-			VAR _past = CALCULATETABLE ( VALUES ( 'Fact - Forecast'[quarter] ), REMOVEFILTERS ( 'Fact - Forecast' ), 'Fact - Forecast'[quarter] < _q, 'Fact - Forecast'[team] = _team )
-			VAR _shares = ADDCOLUMNS ( _past, "@share",
-			    VAR _pq = 'Fact - Forecast'[quarter]
-			    VAR _won = CALCULATE ( MAX ( 'Fact - Forecast'[won_to_date] ), REMOVEFILTERS ( 'Fact - Forecast' ), 'Fact - Forecast'[quarter] = _pq, 'Fact - Forecast'[team] = _team, 'Fact - Forecast'[week_of_quarter] = _wk )
-			    VAR _final = CALCULATE ( MAX ( 'Fact - Forecast'[actual] ), REMOVEFILTERS ( 'Fact - Forecast' ), 'Fact - Forecast'[quarter] = _pq, 'Fact - Forecast'[team] = _team )
-			    RETURN DIVIDE ( _won, _final ) )
-			RETURN MEDIANX ( FILTER ( _shares, NOT ISBLANK ( [@share] ) ), [@share] )
-		formatString: 0%
-		displayFolder: Forecast
-		lineageTag: 0e8f2819-db39-599e-a012-3a7b03e5f24f
-
 	measure 'Pace Target to Date' = [Quarter Quota] * [Usual Share Closed by Now]
 		formatString: \$#,0
 		displayFolder: Forecast
@@ -527,60 +510,9 @@ table _Measures
 			RETURN
 			    IF ( NOT ISBLANK ( _p ), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 290 20'>" & _dots & "</svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Visuals
 		lineageTag: 7c1d28e4-bce1-518f-8830-95e52073800e
-
-	measure 'Gauge Min' = 0
-		formatString: 0%
-		displayFolder: Visuals
-		lineageTag: 154227e1-294c-5744-be34-d9a599e7c868
-
-	measure 'Gauge Max' = 1
-		formatString: 0%
-		displayFolder: Visuals
-		lineageTag: da1bafe4-b869-5d69-8261-4018a9bab697
-
-	measure 'Outlook Note Text' = "As of week " & [Selected Week of Quarter] & "  ·  " & [Model Version Label]
-		formatString: General
-		displayFolder: Visuals
-		lineageTag: cf31940a-3039-5020-aa72-31d63ecc54e1
-
-	measure 'Team % of Quota' =
-			-- each team's model P50 as a share of its quota in the selected week (category = 'Fact - Forecast'[team]; the 'All' row stays blank)
-			VAR _week = [Selected Week]
-			VAR _t = SELECTEDVALUE ( 'Fact - Forecast'[team] )
-			RETURN
-			    IF ( _t <> "All",
-			        DIVIDE (
-			            CALCULATE ( MAX ( 'Fact - Forecast'[model_p50] ), REMOVEFILTERS ( 'Fact - Forecast'[snapshot_week] ), 'Fact - Forecast'[snapshot_week] = _week ),
-			            CALCULATE ( MAX ( 'Fact - Forecast'[quota] ), REMOVEFILTERS ( 'Fact - Forecast'[snapshot_week] ), 'Fact - Forecast'[snapshot_week] = _week ) ) )
-		formatString: 0%
-		displayFolder: Visuals
-		lineageTag: 45b8977e-a28c-5508-af6a-053771c85e79
-
-	measure 'Color Team Bar' =
-			-- green at or above quota, blue below; the team not selected in the header is greyed out
-			VAR _sel = [Selected Team]
-			VAR _t = SELECTEDVALUE ( 'Fact - Forecast'[team] )
-			VAR _p = [Team % of Quota]
-			RETURN SWITCH ( TRUE (), _sel <> "All" && _t <> _sel, "#C9D4E3", _p >= 1, "#1FB394", "#2F7FEA" )
-		formatString: General
-		displayFolder: Visuals
-		lineageTag: eb38e145-2dbe-55ed-802d-da46b1aa7b1f
-
-	measure 'Forecast Part Value' =
-			-- Forecast mix: each part of the expected quarter total (category = 'Dimension - Forecast Part'[part])
-			SWITCH ( SELECTEDVALUE ( 'Dimension - Forecast Part'[part_order] ),
-			    1, [Won to Date], 2, [Expected from Open Deals], 3, [Expected from New Deals] )
-		formatString: \$#,0
-		displayFolder: Visuals
-		lineageTag: 8ddc12fc-cd15-56df-baab-0c724c458e73
-
-	measure 'Color Forecast Part' = SWITCH ( SELECTEDVALUE ( 'Dimension - Forecast Part'[part_order] ), 1, "#2F7FEA", 2, "#38BDF8", "#B9C6D8" )
-		formatString: General
-		displayFolder: Visuals
-		lineageTag: ff32ec58-bcb4-5c50-ba09-588f550cc7c3
+		dataCategory: ImageUrl
 
 	measure 'Risk Dated Deals' =
 			VAR _week = [Selected Week]
@@ -775,7 +707,8 @@ table _Measures
 
 	measure 'Risk Expects Note' =
 			VAR _d = [Risk Model Expects] - [Risk Model Expects Last Week]
-			RETURN IF ( ISBLANK ( [Risk Model Expects Last Week] ), "First week of history", IF ( _d < 0, "▼ ", "▲ " ) & FORMAT ( ABS ( _d ) / 1000000, "$#,0.00" ) & "M" & " vs last wk" )
+			VAR _share = FORMAT ( DIVIDE ( [Risk Model Expects], [Open Pipeline This Quarter] ), "0%" ) & " of scheduled"
+			RETURN _share & IF ( ISBLANK ( [Risk Model Expects Last Week] ), "", "  ·  " & IF ( _d < 0, "▼ ", "▲ " ) & FORMAT ( ABS ( _d ) / 1000000, "$#,0.00" ) & "M" & " vs last wk" )
 		formatString: General
 		displayFolder: Deal risk
 		lineageTag: 2287fae6-d180-5deb-9287-7cf0fc6e603b
@@ -792,14 +725,14 @@ table _Measures
 
 	measure 'Risk Slipped Note' =
 			VAR _n = [Risk Slipped Deals]
-			RETURN IF ( _n > 0, FORMAT ( _n, "#,0" ) & " deals lost 5+ pts of chance", "No deal lost 5+ pts this week" )
+			RETURN IF ( _n > 0, FORMAT ( _n, "#,0" ) & " deals fell 5+ pts this week", "No deal fell 5+ pts this week" )
 		formatString: General
 		displayFolder: Deal risk
 		lineageTag: 5c71f72f-e708-5443-9b4d-fd232c7e4142
 
 	measure 'Risk Flagged Note' =
 			VAR _d = [Risk Flagged Deals] - [Risk Flagged Deals Last Week]
-			RETURN "deals with a flag" & IF ( ISBLANK ( [Risk Flagged Deals Last Week] ), "", "  ·  " & IF ( _d < 0, "▼ ", "▲ " ) & FORMAT ( ABS ( _d ), "#,0" ) & " vs last wk" )
+			RETURN FORMAT ( DIVIDE ( [Risk Flagged Deals], [Risk Dated Deals] ), "0%" ) & " of scheduled deals" & IF ( ISBLANK ( [Risk Flagged Deals Last Week] ), "", "  ·  " & IF ( _d < 0, "▼ ", "▲ " ) & FORMAT ( ABS ( _d ), "#,0" ) & " vs last wk" )
 		formatString: General
 		displayFolder: Deal risk
 		lineageTag: f0d2d649-ebdd-5fa9-bb07-2bc1486374e6
@@ -898,138 +831,6 @@ table _Measures
 		displayFolder: Deal risk
 		lineageTag: 0fadb009-e38b-5736-92cc-3208ef5dc688
 
-	measure 'Review Chance Dots SVG' =
-			VAR _p = [Review Chance]
-			VAR _on = ROUND ( _p * 10, 0 )
-			VAR _col = "rgb(47,127,234)"  -- neutral: the band color is carried by the Win chance number next to it
-			VAR _dots =
-			    CONCATENATEX (
-			        GENERATESERIES ( 0, 9 ),
-			        "<circle cx='" & ( 6 + [Value] * 13 ) & "' cy='6' r='4.6' "
-			            & IF ( [Value] < _on, "fill='" & _col & "'", "fill='none' stroke='" & _col & "' stroke-width='1.4'" ) & "/>",
-			        "",
-			        [Value], ASC
-			    )
-			RETURN IF ( NOT ISBLANK ( _p ), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 132 12'>" & _dots & "</svg>" )
-		formatString: General
-		dataCategory: ImageUrl
-		displayFolder: Deal risk
-		lineageTag: 9874a40e-b5c2-559b-9668-9c8decbf2543
-
-	measure 'Review Trend SVG' =
-			-- this deal's win chance over the last 6 weeks up to the selected week, within the selected quarter only
-			-- (before the quarter began, "chance to win this quarter" referred to a different quarter); never later weeks
-			VAR _week = [Selected Week]
-			VAR _qstart = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ),
-			    'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _from = MAX ( _week - 35, _qstart )
-			VAR _pts =
-			    CALCULATETABLE (
-			        ADDCOLUMNS ( SUMMARIZE ( 'Fact - Deal Week', 'Fact - Deal Week'[snapshot_week] ), "@p", CALCULATE ( MAX ( 'Fact - Deal Week'[p_won_this_quarter] ) ) ),
-			        REMOVEFILTERS ( 'Dimension - Stage' ),  -- the deal may have been in an earlier stage in earlier weeks
-			        'Fact - Deal Week'[snapshot_week] <= _week,
-			        'Fact - Deal Week'[snapshot_week] >= _from
-			    )
-			VAR _lo0 = MINX ( _pts, [@p] )
-			VAR _hi0 = MAXX ( _pts, [@p] )
-			VAR _pad = MAX ( 0.05 - ( _hi0 - _lo0 ), 0 ) / 2
-			VAR _lo = _lo0 - _pad
-			VAR _hi = _hi0 + _pad
-			VAR _line =
-			    CONCATENATEX (
-			        _pts,
-			        FORMAT ( 6 + ( 94 * INT ( 'Fact - Deal Week'[snapshot_week] - ( _week - 35 ) ) / 35 ), "0.0" ) & ","
-			            & FORMAT ( 20 - 16 * DIVIDE ( [@p] - _lo, _hi - _lo ), "0.0" ),
-			        " ",
-			        'Fact - Deal Week'[snapshot_week], ASC
-			    )
-			VAR _lastY = FORMAT ( 20 - 16 * DIVIDE ( MAXX ( FILTER ( _pts, 'Fact - Deal Week'[snapshot_week] = _week ), [@p] ) - _lo, _hi - _lo ), "0.0" )
-			RETURN
-			    IF (
-			        NOT ISBLANK ( [Review Amount] ),
-			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 24'>"
-			            & "<polyline points='" & _line & "' fill='none' stroke='rgb(47,127,234)' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>"
-			            & "<circle cx='100' cy='" & _lastY & "' r='3.2' fill='rgb(47,127,234)'/></svg>"
-			    )
-		formatString: General
-		dataCategory: ImageUrl
-		displayFolder: Deal risk
-		lineageTag: 0b61f2cb-1c4b-5e4b-8448-bb0e072dcf9f
-
-	measure 'Stage Expect SVG' =
-			-- every open stage from 'Dimension - Stage' (no stage names written here), in stage order
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _rows =
-			    ADDCOLUMNS (
-			        FILTER ( ALL ( 'Dimension - Stage'[stage], 'Dimension - Stage'[stage_order], 'Dimension - Stage'[is_closed] ), NOT 'Dimension - Stage'[is_closed] ),
-			        "@dated", CALCULATE ( SUM ( 'Fact - Deal Week'[amount] ), 'Fact - Deal Week'[snapshot_week] = _week, 'Fact - Deal Week'[closes_this_quarter] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Team'[team] ), _team = "All" || 'Dimension - Team'[team] = _team ) ) ),
-			        "@exp", CALCULATE ( SUMX ( 'Fact - Deal Week', 'Fact - Deal Week'[amount] * 'Fact - Deal Week'[p_won_this_quarter] ), 'Fact - Deal Week'[snapshot_week] = _week, 'Fact - Deal Week'[closes_this_quarter] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Team'[team] ), _team = "All" || 'Dimension - Team'[team] = _team ) ) )
-			    )
-			VAR _max = MAXX ( _rows, [@dated] )
-			VAR _n = COUNTROWS ( _rows )
-			VAR _track = 214
-			VAR _body =
-			    CONCATENATEX (
-			        _rows,
-			        VAR _o = 'Dimension - Stage'[stage_order]
-			        VAR _i = COUNTROWS ( FILTER ( _rows, 'Dimension - Stage'[stage_order] < _o ) )
-			        VAR _y = 4 + _i * 44
-			        VAR _wd = MAX ( _track * DIVIDE ( [@dated], _max ), 0 )
-			        VAR _we = MAX ( _track * DIVIDE ( [@exp], _max ), 0 )
-			        RETURN
-			            "<text x='0' y='" & ( _y + 18 ) & "' font-family='Segoe UI' font-size='14' fill='rgb(21,35,59)'>" & 'Dimension - Stage'[stage] & "</text>"
-			                & "<rect x='110' y='" & _y & "' width='" & FORMAT ( _wd, "0.0" ) & "' height='26' rx='8' fill='rgb(227,236,248)'/>"
-			                & "<rect x='110' y='" & _y & "' width='" & FORMAT ( _we, "0.0" ) & "' height='26' rx='8' fill='rgb(47,127,234)'/>"
-			                & "<text x='474' y='" & ( _y + 18 ) & "' text-anchor='end' font-family='Segoe UI' font-size='13' fill='rgb(107,122,146)'>"
-			                & "<tspan font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( [@exp] / 1000000, "$#,0.00" ) & "M</tspan> of "
-			                & FORMAT ( [@dated] / 1000000, "$#,0.00" ) & "M</text>",
-			        "",
-			        'Dimension - Stage'[stage_order], ASC
-			    )
-			VAR _ly = 4 + _n * 44 + 8
-			RETURN
-			    IF (
-			        _max > 0,
-			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 474 " & ( _ly + 20 ) & "'>" & _body
-			            & "<rect x='0' y='" & _ly & "' width='12' height='12' rx='3' fill='rgb(47,127,234)'/>"
-			            & "<text x='19' y='" & ( _ly + 11 ) & "' font-family='Segoe UI' font-size='12.5' fill='rgb(107,122,146)'>Model expects</text>"
-			            & "<rect x='130' y='" & _ly & "' width='12' height='12' rx='3' fill='rgb(227,236,248)'/>"
-			            & "<text x='149' y='" & ( _ly + 11 ) & "' font-family='Segoe UI' font-size='12.5' fill='rgb(107,122,146)'>Dated this quarter</text></svg>"
-			    )
-		formatString: General
-		dataCategory: ImageUrl
-		displayFolder: Deal risk
-		lineageTag: 453ad96e-ee45-52e5-8234-22204dcceeb4
-
-	measure 'Hygiene Bars SVG' =
-			-- one bar per hygiene flag, longest first
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _rows = { ( "No activity 14+ days", CALCULATE ( COUNTROWS ( 'Fact - Deal Week' ), 'Fact - Deal Week'[flag_no_recent_activity] = TRUE (), 'Fact - Deal Week'[snapshot_week] = _week, 'Fact - Deal Week'[closes_this_quarter] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Team'[team] ), _team = "All" || 'Dimension - Team'[team] = _team ) ) ), 0 ), ( "Close date passed", CALCULATE ( COUNTROWS ( 'Fact - Deal Week' ), 'Fact - Deal Week'[flag_close_date_passed] = TRUE (), 'Fact - Deal Week'[snapshot_week] = _week, 'Fact - Deal Week'[closes_this_quarter] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Team'[team] ), _team = "All" || 'Dimension - Team'[team] = _team ) ) ), 1 ), ( "Pushed 2+ times", CALCULATE ( COUNTROWS ( 'Fact - Deal Week' ), 'Fact - Deal Week'[flag_pushed_2plus] = TRUE (), 'Fact - Deal Week'[snapshot_week] = _week, 'Fact - Deal Week'[closes_this_quarter] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Team'[team] ), _team = "All" || 'Dimension - Team'[team] = _team ) ) ), 2 ), ( "Stuck in stage", CALCULATE ( COUNTROWS ( 'Fact - Deal Week' ), 'Fact - Deal Week'[flag_stuck_in_stage] = TRUE (), 'Fact - Deal Week'[snapshot_week] = _week, 'Fact - Deal Week'[closes_this_quarter] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Team'[team] ), _team = "All" || 'Dimension - Team'[team] = _team ) ) ), 3 ), ( "No next step", CALCULATE ( COUNTROWS ( 'Fact - Deal Week' ), 'Fact - Deal Week'[flag_no_next_step] = TRUE (), 'Fact - Deal Week'[snapshot_week] = _week, 'Fact - Deal Week'[closes_this_quarter] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Team'[team] ), _team = "All" || 'Dimension - Team'[team] = _team ) ) ), 4 ) }
-			VAR _max = MAXX ( _rows, [Value2] )
-			VAR _body =
-			    CONCATENATEX (
-			        _rows,
-			        VAR _v = [Value2] + 0
-			        VAR _k = [Value3]
-			        VAR _i = COUNTROWS ( FILTER ( _rows, [Value2] + 0 > _v || ( [Value2] + 0 = _v && [Value3] < _k ) ) )
-			        VAR _y = 6 + _i * 34
-			        RETURN
-			            "<text x='0' y='" & ( _y + 9 ) & "' font-family='Segoe UI' font-size='14' fill='rgb(21,35,59)'>" & [Value1] & "</text>"
-			                & "<rect x='176' y='" & ( _y ) & "' width='254' height='10' rx='5' fill='rgb(227,236,248)'/>"
-			                & "<rect x='176' y='" & ( _y ) & "' width='" & FORMAT ( 254 * DIVIDE ( _v, _max ), "0.0" ) & "' height='10' rx='5' fill='rgb(47,127,234)'/>"
-			                & "<text x='474' y='" & ( _y + 10 ) & "' text-anchor='end' font-family='Segoe UI' font-size='14' font-weight='600' fill='rgb(21,35,59)'>"
-			                & FORMAT ( _v, "#,0" ) & "</text>",
-			        "",
-			        [Value2], DESC
-			    )
-			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 474 176'>" & _body & "</svg>"
-		formatString: General
-		dataCategory: ImageUrl
-		displayFolder: Deal risk
-		lineageTag: 6b0a26e8-3b47-5fbe-9384-9c3efcb84995
-
 	measure 'Conv Win Rate QTD' =
 			VAR _week = [Selected Week]
 			VAR _team = [Selected Team]
@@ -1095,9 +896,9 @@ table _Measures
 			    & "<text x='154.5' y='48' text-anchor='middle' font-family='Segoe UI' font-size='37.3' font-weight='600' fill='rgb(21,35,59)'>"
 			    & IF ( ISBLANK ( _v ), "–", FORMAT ( _v, "0" ) & " days" ) & "</text></svg>"
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: d9ac7cee-f5ef-5f27-96ff-21fe04730cff
+		dataCategory: ImageUrl
 
 	measure 'Conv Median Cycle Usual' =
 			VAR _week = [Selected Week]
@@ -1378,9 +1179,9 @@ table _Measures
 			            & "Faint = lost at that step · change vs the same point in the last 4 quarters · red when 5+ points below</text></svg>"
 			    )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: 85ff1d3c-b190-55fc-99bc-c29c983e207d
+		dataCategory: ImageUrl
 
 	measure 'Sales Cycle SVG' =
 			VAR _week = [Selected Week]
@@ -1454,9 +1255,9 @@ table _Measures
 			        & "<text x='528' y='12' text-anchor='end' font-family='Segoe UI' font-size='11.5' fill='rgb(107,122,146)'>Median days to win</text>"
 			        & _body & _axis & "</svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: c6d0775b-0aa0-5bd2-921e-a1e2ae945ecc
+		dataCategory: ImageUrl
 
 	measure 'Lost Reasons SVG' =
 			VAR _week = [Selected Week]
@@ -1552,9 +1353,9 @@ table _Measures
 			            & FORMAT ( _grand, "#,0" ) & "</text></svg>"
 			    )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: 52f94eba-be02-5e39-9634-fe8b07232242
+		dataCategory: ImageUrl
 
 	measure 'Loss Callout SVG' =
 			VAR _week = [Selected Week]
@@ -1595,9 +1396,9 @@ table _Measures
 			            & "</svg>"
 			    )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: 095fd918-bed1-5c69-a36e-e0fc5200f641
+		dataCategory: ImageUrl
 
 	measure 'Lead Sources SVG' =
 			VAR _week = [Selected Week]
@@ -1648,9 +1449,9 @@ table _Measures
 			        & "<text x='390' y='12' text-anchor='end' " & _hdr & ">WIN RATE</text><text x='480' y='12' text-anchor='end' " & _hdr & ">AVG WON</text>"
 			        & "<rect x='0' y='22' width='480' height='1' fill='rgb(226,233,243)'/>" & _rows & "</svg>"
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: 303d2d12-0341-5fd8-a4bb-9a24603b675c
+		dataCategory: ImageUrl
 
 	measure 'Segment Win Rate SVG' =
 			VAR _week = [Selected Week]
@@ -1720,9 +1521,9 @@ table _Measures
 			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 " & ( 30 + COUNTROWS ( _ok ) * 42 ) & "'>"
 			        & _legend & _grid & _rows & "</svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Conversion
 		lineageTag: a81d5200-dd99-580e-9f24-6b82cfa8c260
+		dataCategory: ImageUrl
 
 	measure 'Acc Model Error' =
 			VAR _week = [Selected Week]
@@ -1931,9 +1732,9 @@ table _Measures
 			        & _grid & _xlab & _mark & _lines & _list & "</svg>",
 			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1040 254'><text x='520' y='120' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>No finished quarters before this week</text></svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Accuracy
 		lineageTag: 479071d4-f51d-5a97-b517-82461df82fd6
+		dataCategory: ImageUrl
 
 	measure 'Acc Calibration SVG' =
 			VAR _week = [Selected Week]
@@ -1989,9 +1790,9 @@ table _Measures
 			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -8 600 250'>" & _axes & _dots & _calls & _note & "</svg>",
 			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 250'><text x='300' y='120' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>No finished quarters before this week</text></svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Accuracy
 		lineageTag: 576b3ec1-bd3c-55db-9aaf-9a358b40638d
+		dataCategory: ImageUrl
 
 	measure 'Acc Health SVG' =
 			VAR _week = [Selected Week]
@@ -2068,9 +1869,9 @@ table _Measures
 			        & "<text x='0' y='150' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>Retrains when both checks fire, or every 4 weeks · last 4 weekly checks shown</text></svg>",
 			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 170'><text x='500' y='80' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>No health checks before this week</text></svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Accuracy
 		lineageTag: 53215d92-22f7-516e-b434-8e8ea4d90267
+		dataCategory: ImageUrl
 
 	measure 'Acc Rep Commit SVG' =
 			VAR _week = [Selected Week]
@@ -2118,9 +1919,77 @@ table _Measures
 			        & "<text x='" & FORMAT ( _cx0 + _cw * 1.5 / 1.8, "0.0" ) & "' y='" & ( _n * _rh + 13 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='10.5' fill='rgb(107,122,146)'>commits high</text></svg>",
 			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 190'><text x='270' y='90' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>No finished quarters before this week</text></svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Accuracy
 		lineageTag: 728cb9e3-2d0c-52fb-8880-b9d4dbd09ede
+		dataCategory: ImageUrl
+
+	measure 'Usual Share Closed by Now' =
+			-- median share of the final total that had closed by this week of the quarter, across quarters that finished
+			-- before the selected one (no hindsight). Compares shares, not dollars, so bigger and smaller quarters line up.
+			VAR _q = [Selected Quarter]
+			VAR _wk = [Selected Week of Quarter]
+			VAR _team = [Selected Team]
+			VAR _past = CALCULATETABLE ( VALUES ( 'Fact - Forecast'[quarter] ), REMOVEFILTERS ( 'Fact - Forecast' ), 'Fact - Forecast'[quarter] < _q, 'Fact - Forecast'[team] = _team )
+			VAR _shares = ADDCOLUMNS ( _past, "@share",
+			    VAR _pq = 'Fact - Forecast'[quarter]
+			    VAR _won = CALCULATE ( MAX ( 'Fact - Forecast'[won_to_date] ), REMOVEFILTERS ( 'Fact - Forecast' ), 'Fact - Forecast'[quarter] = _pq, 'Fact - Forecast'[team] = _team, 'Fact - Forecast'[week_of_quarter] = _wk )
+			    VAR _final = CALCULATE ( MAX ( 'Fact - Forecast'[actual] ), REMOVEFILTERS ( 'Fact - Forecast' ), 'Fact - Forecast'[quarter] = _pq, 'Fact - Forecast'[team] = _team )
+			    RETURN DIVIDE ( _won, _final ) )
+			RETURN MEDIANX ( FILTER ( _shares, NOT ISBLANK ( [@share] ) ), [@share] )
+		formatString: 0%
+		displayFolder: Forecast
+		lineageTag: 0e8f2819-db39-599e-a012-3a7b03e5f24f
+
+	measure 'Gauge Min' = 0
+		formatString: 0%
+		displayFolder: Visuals
+		lineageTag: 154227e1-294c-5744-be34-d9a599e7c868
+
+	measure 'Gauge Max' = 1
+		formatString: 0%
+		displayFolder: Visuals
+		lineageTag: da1bafe4-b869-5d69-8261-4018a9bab697
+
+	measure 'Outlook Note Text' = "As of week " & [Selected Week of Quarter] & "  ·  " & [Model Version Label]
+		formatString: General
+		displayFolder: Visuals
+		lineageTag: cf31940a-3039-5020-aa72-31d63ecc54e1
+
+	measure 'Team % of Quota' =
+			-- each team's model P50 as a share of its quota in the selected week (category = 'Fact - Forecast'[team]; the 'All' row stays blank)
+			VAR _week = [Selected Week]
+			VAR _t = SELECTEDVALUE ( 'Fact - Forecast'[team] )
+			RETURN
+			    IF ( _t <> "All",
+			        DIVIDE (
+			            CALCULATE ( MAX ( 'Fact - Forecast'[model_p50] ), REMOVEFILTERS ( 'Fact - Forecast'[snapshot_week] ), 'Fact - Forecast'[snapshot_week] = _week ),
+			            CALCULATE ( MAX ( 'Fact - Forecast'[quota] ), REMOVEFILTERS ( 'Fact - Forecast'[snapshot_week] ), 'Fact - Forecast'[snapshot_week] = _week ) ) )
+		formatString: 0%
+		displayFolder: Visuals
+		lineageTag: 45b8977e-a28c-5508-af6a-053771c85e79
+
+	measure 'Color Team Bar' =
+			-- green at or above quota, blue below; the team not selected in the header is greyed out
+			VAR _sel = [Selected Team]
+			VAR _t = SELECTEDVALUE ( 'Fact - Forecast'[team] )
+			VAR _p = [Team % of Quota]
+			RETURN SWITCH ( TRUE (), _sel <> "All" && _t <> _sel, "#C9D4E3", _p >= 1, "#1FB394", "#2F7FEA" )
+		formatString: General
+		displayFolder: Visuals
+		lineageTag: eb38e145-2dbe-55ed-802d-da46b1aa7b1f
+
+	measure 'Forecast Part Value' =
+			-- Forecast mix: each part of the expected quarter total (category = 'Dimension - Forecast Part'[part])
+			SWITCH ( SELECTEDVALUE ( 'Dimension - Forecast Part'[part_order] ),
+			    1, [Won to Date], 2, [Expected from Open Deals], 3, [Expected from New Deals] )
+		formatString: \$#,0
+		displayFolder: Visuals
+		lineageTag: 8ddc12fc-cd15-56df-baab-0c724c458e73
+
+	measure 'Color Forecast Part' = SWITCH ( SELECTEDVALUE ( 'Dimension - Forecast Part'[part_order] ), 1, "#2F7FEA", 2, "#38BDF8", "#B9C6D8" )
+		formatString: General
+		displayFolder: Visuals
+		lineageTag: ff32ec58-bcb4-5c50-ba09-588f550cc7c3
 
 	measure 'DD Header SVG' =
 			VAR _week = [Selected Week]
@@ -2145,9 +2014,9 @@ table _Measures
 			        & "<text x='0' y='28' font-family='Segoe UI Semibold' font-size='26' fill='rgb(21,35,59)'>Deal detail</text>"
 			        & "<text x='1' y='54' font-family='Segoe UI' font-size='14' fill='rgb(107,122,146)'>Right-click a deal on Deal Risk and drill through to see it here</text></svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Deal detail
 		lineageTag: 93665317-f044-5684-828d-ffe49bfcedd9
+		dataCategory: ImageUrl
 
 	measure 'DD Win Chance' =
 			VAR _week = [Selected Week]
@@ -2392,6 +2261,47 @@ table _Measures
 		displayFolder: Deal detail
 		lineageTag: caee5108-51b7-54b7-a432-b3a25591a88d
 
+	measure 'Review Trend Point' =
+			-- one point of the native sparkline (axis = 'Fact - Deal Week'[snapshot_week]): this deal's win chance in that week,
+			-- only for the last 6 weeks up to the selected week and within the selected quarter (before the quarter began,
+			-- "chance to win this quarter" referred to a different quarter); later weeks stay blank, so no hindsight
+			VAR _week = [Selected Week]
+			VAR _qstart = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ),
+			    'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _from = MAX ( _week - 35, _qstart )
+			VAR _w = CALCULATE ( MAX ( 'Fact - Deal Week'[snapshot_week] ), REMOVEFILTERS ( 'Dimension - Stage' ) )  -- the deal may have been in an earlier stage then
+			-- only for deals on the review list (Review Amount pins the selected week and the row's stage); without this gate every
+			-- deal x stage pairing with any history would add an empty row to the table
+			VAR _listed = NOT ISBLANK ( [Review Amount] )
+			RETURN IF ( _listed && _w >= _from && _w <= _week, CALCULATE ( MAX ( 'Fact - Deal Week'[p_won_this_quarter] ), REMOVEFILTERS ( 'Dimension - Stage' ) ) )
+		formatString: 0%
+		displayFolder: Deal risk
+		lineageTag: 79f56de4-199c-53d1-ac78-16b9c5fc14f1
+
+	measure 'Risk Not Expected' =
+			-- the part of the dated amount the model does not expect to close; stacked after Model expects, the bar's length is the dated total
+			VAR _rest = [Open Pipeline This Quarter] - [Risk Model Expects]
+			RETURN IF ( NOT ISBLANK ( [Open Pipeline This Quarter] ), MAX ( _rest, 0 ) )
+		formatString: \$#,0
+		displayFolder: Deal risk
+		lineageTag: e76d12c9-8492-5103-a554-f6a81f186ae9
+
+	measure 'Risk Flag Count' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _flag = SELECTEDVALUE ( 'Dimension - Hygiene Flag'[flag_order] )  -- one bar per flag
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( 'Fact - Deal Week' ),
+			        'Fact - Deal Week'[snapshot_week] = _week,
+			        'Fact - Deal Week'[closes_this_quarter] = TRUE (),
+			        KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Team'[team] ), _team = "All" || 'Dimension - Team'[team] = _team ) ),
+			        FILTER ( 'Fact - Deal Week', SWITCH ( _flag, 1, 'Fact - Deal Week'[flag_no_recent_activity], 2, 'Fact - Deal Week'[flag_close_date_passed], 3, 'Fact - Deal Week'[flag_pushed_2plus], 4, 'Fact - Deal Week'[flag_stuck_in_stage], 5, 'Fact - Deal Week'[flag_no_next_step], FALSE () ) )
+			    )
+		formatString: #,0
+		displayFolder: Deal risk
+		lineageTag: 3271cad0-8d58-51d9-98f1-08e09c4cd745
+
 	column Column1
 		dataType: string
 		isHidden
@@ -2408,3 +2318,4 @@ table _Measures
 				    Source
 
 	annotation PBI_ResultType = Table
+

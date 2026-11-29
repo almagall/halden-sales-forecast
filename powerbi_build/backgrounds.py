@@ -103,13 +103,9 @@ def forecast_bg():
 
 def risk_bg():
     body = frame("risk", "Deal Risk", "Which deals need attention?", "Deal Risk", [(680, 270), (964, 116)])
-    body += kpi_strip([("calendar", "Dated this quarter"), ("spark", "Model expects"), ("alert", "Late stage, low chance"),
-                       ("down", "Slipped this week"), ("flag", "Hygiene flags")])
-    body += panel(86, 356, 1170, 642, "Deals to review",
-                  "Late-stage deals dated this quarter in the Low band (under 36% chance) · largest first")
-    body += panel(1288, 356, 546, 642, "Dated vs expected", "This quarter, by stage",
-                  '<div class="a pt" style="left:36px;top:376px">CRM hygiene</div>'
-                  '<div class="a ps" style="left:36px;top:406px">Open deals dated this quarter with each flag</div>')
+    body += kpi_strip()  # KPI labels are the cards' own titles
+    body += panel(86, 356, 1170, 642)  # titles are on the visuals
+    body += panel(1288, 356, 546, 642)
     return body
 
 

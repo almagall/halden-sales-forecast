@@ -115,6 +115,26 @@ def hidden_container(extra=None):
     return o
 
 
+HEADER_ICONS_OFF = ("showVisualInformationButton", "showVisualWarningButton", "showVisualErrorButton", "showDrillRoleSelector",
+                    "showDrillUpButton", "showDrillToggleButton", "showDrillDownLevelButton", "showDrillDownExpandButton",
+                    "showPinButton", "showFocusModeButton", "showFilterRestatementButton", "showOptionsMenu",
+                    "showSmartNarrativeButton", "showCopyVisualImageButton", "showSeeDataLayoutToggleButton",
+                    "showPersonalizeVisualButton")
+
+
+def info_tip(v, text):
+    """Native ⓘ in the visual header: hover it to read a one-sentence definition. Every other header icon stays off."""
+    o = v["visual"]["visualContainerObjects"]
+    props = {"show": lit(True), "showTooltipButton": lit(True), "transparency": lit(100)}
+    props.update({k: lit(False) for k in HEADER_ICONS_OFF})
+    o["visualHeader"] = [{"properties": props}]
+    # light popup with dark text (the default is a dark gray box, which made the dark text hard to read)
+    o["visualHeaderTooltip"] = [{"properties": {"type": lit("Default"), "text": lit(text), "fontSize": lit(10),
+                                                "fontFamily": lit("Segoe UI"), "titleFontColor": color(INK),
+                                                "background": color("#FFFFFF"), "transparency": lit(0)}}]
+    return v
+
+
 def titled(v, title, sub=None, sub_measure=None, align="left", size=18, upper_kpi=False):
     """Put the title (and optional subtitle) on the visual itself, not the page background."""
     o = v["visual"]["visualContainerObjects"]
@@ -228,7 +248,7 @@ def header(page):
     ]
 
 
-def kpi_cells(page, cells, money, thousands=(), images=None, labels=None):
+def kpi_cells(page, cells, money, thousands=(), images=None, labels=None, tips=None):
     """Five KPI values + notes; cells = [(value measure, note measure, note color measure or None)].
     images = {value measure: SVG measure} draws that value as an image (same look) where the card would clip it."""
     vs = []
@@ -240,8 +260,9 @@ def kpi_cells(page, cells, money, thousands=(), images=None, labels=None):
         if value in images:
             vs.append(image(page, f"kpi{i}", x + 20, 207, 309, 70, images[value]))
         elif labels:  # label is the card's own title
-            vs.append(titled(card(page, f"kpi{i}", x + 20, 180, w, 98, value, 28, millions=value in money,
-                                  units=1000 if value in thousands else None), labels[i], upper_kpi=True))
+            kv = titled(card(page, f"kpi{i}", x + 20, 180, w, 98, value, 28, millions=value in money,
+                             units=1000 if value in thousands else None), labels[i], upper_kpi=True)
+            vs.append(info_tip(kv, tips[i]) if tips else kv)
         else:
             vs.append(card(page, f"kpi{i}", x + 20, 207, 309, 70, value, 28, millions=value in money,
                            units=1000 if value in thousands else None))
@@ -261,7 +282,12 @@ def forecast_page(page):
         ("Forecast Range Text", "Range Change Text", "Color Range Change"),
     ]
     vs += kpi_cells(page, cells, {"Quarter Quota", "Won to Date", "Forecast P50"},
-                    labels=["Quota", "Won to date", "Forecast P50", "Range P10–P90"])
+                    labels=["Quota", "Won to date", "Forecast P50", "Range P10–P90"],
+                    tips=["This quarter's sales target for the selected team. The note shows how much is still left to close.",
+                          "Deals won so far this quarter, as of the selected week. Pace compares it with the share usually "
+                          "closed by this week (median of past quarters).",
+                          "The model's middle estimate of the quarter's final total: as likely to land above it as below it.",
+                          "The model's realistic spread for the final total: 80% of simulated outcomes fall in this range."])
     # forecast by week: model P50 with a shaded P10-P90 band (error band), CRM dashed, rep commit dotted,
     # quota as a labelled reference line, an "as of" marker, and the full quarter on the axis (future weeks empty)
     series = [("Trend Model P50", "Model P50", BLUE, "solid", 3), ("Trend CRM Stage-Weighted", "CRM stage-weighted", "#7C8BA1", "dashed", 2),
@@ -364,18 +390,25 @@ def forecast_page(page):
     return vs
 
 
+def sparkline(measure, table, column, display):
+    """Native table sparkline: the measure plotted over a column (the trend inside a table cell)."""
+    ref = f"SparklineData({'_Measures'}.{measure}_[{table}.{column}])"
+    return {"field": {"SparklineData": {"Measure": measure_ref(measure), "Groupings": [column_ref(table, column)]}},
+            "queryRef": ref, "nativeQueryRef": display, "displayName": display}
+
+
 def deals_table(page, key, x, y, w, h):
     """Native table (so it can drill through to Deal detail later): one row per deal to review."""
     cols = [  # (projection, header, width)
         # deal_label is unique per deal (a repeated deal name gets its record ID), so each row is one deal
-        (c("Dimension - Deal", "deal_label", "Deal"), 276),
+        (c("Dimension - Deal", "deal_label", "Deal"), 262),
         (c("Dimension - Rep", "rep_name", "Owner"), 116),
         (c("Dimension - Stage", "stage", "Stage"), 100),
         (m("Review Amount", "Amount"), 86),
-        (m("Review Trend SVG", "Trend (6 wks)"), 118),
+        (sparkline("Review Trend Point", "Fact - Deal Week", "snapshot_week", "Win chance (6 wks)"), 118),
         (m("Review Chance", "Win chance"), 84),
         (m("Review Change", "Δ wk"), 64),
-        (m("Review Slip", "Slip"), 50),
+        (m("Review Slip", "Slip risk"), 64),
         (m("Review Reason", "Top reason it's low"), 180),
     ]
     projections = []
@@ -387,7 +420,7 @@ def deals_table(page, key, x, y, w, h):
     each = lambda q: {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": q}
     objects = {
         "grid": [{"properties": {"gridHorizontal": lit(True), "gridHorizontalColor": color("#E2E9F3"), "gridVertical": lit(False),
-                                 "rowPadding": lit(9), "outlineStyle": lit(0), "imageHeight": lit(24), "imageWidth": lit(110)}}],
+                                 "rowPadding": lit(9), "outlineStyle": lit(0)}}],
         "columnHeaders": [{"properties": {"fontColor": color(MUTED), "backColor": color("#FFFFFF"), "fontSize": lit(9),
                                           "fontFamily": lit("Segoe UI Semibold"), "wordWrap": lit(False)}}],
         "values": [{"properties": {"fontColor": color(INK), "backColorPrimary": color("#FFFFFF"), "backColorSecondary": color("#FFFFFF"),
@@ -416,10 +449,57 @@ def risk_page(page):
         ("Risk Slipped", "Risk Slipped Note", "Color Risk Slipped"),
         ("Risk Flagged Deals", "Risk Flagged Note", "Color Risk Flagged"),
     ]
-    vs += kpi_cells(page, cells, {"Open Pipeline This Quarter", "Risk Model Expects", "Risk Late Low", "Risk Slipped"})
-    vs.append(deals_table(page, "deals", 110, 452, 1124, 528))
-    vs.append(image(page, "stages", 1324, 466, 474, 208, "Stage Expect SVG"))
-    vs.append(image(page, "hygiene", 1324, 800, 474, 176, "Hygiene Bars SVG"))
+    vs += kpi_cells(page, cells, {"Open Pipeline This Quarter", "Risk Model Expects", "Risk Late Low", "Risk Slipped"},
+                    labels=["Scheduled by reps this quarter", "Model expects to close this quarter", "Late-stage deals at risk", "Win chance dropped",
+                            "Deals with CRM issues"],
+                    tips=["Open deals whose CRM close date falls in this quarter, as of the selected week: what reps say will close.",
+                          "What the model expects those scheduled deals to bring in: each deal's amount × its chance of "
+                          "closing this quarter, summed.",
+                          "Proposal and Negotiation deals the model gives under a 36% chance of closing this quarter.",
+                          "Scheduled deals whose chance of closing this quarter fell by 5 or more points since last week.",
+                          "Scheduled deals with at least one problem: no activity in 14+ days, stuck in stage, no next step, "
+                          "close date pushed 2+ times, or close date passed."])
+    vs.append(info_tip(titled(deals_table(page, "deals", 110, 374, 1126, 610), "Deals to review",
+                              "Proposal and Negotiation deals scheduled to close this quarter with under a 36% chance"),
+                       "Win chance: the model's chance this deal closes this quarter (the line shows the last 6 weeks). "
+                       "Δ wk: change since last week. Slip risk: if the deal is won, the chance it lands in a later quarter "
+                       "instead of this one. Top reason: the input pulling the chance down the most."))
+    # dated vs expected: one stacked bar per open stage; Model expects + Not expected = everything dated this quarter
+    stage_q = {"Category": {"projections": [c("Dimension - Stage", "stage", "Stage")]},
+               "Y": {"projections": [m("Risk Model Expects", "Model expects"), m("Risk Not Expected", "Not expected")]}}
+    ser = lambda t: {"metadata": f"_Measures.{t}"}
+    stage_obj = {
+        "legend": [{"properties": {"show": lit(True), "position": lit("Top"), "showTitle": lit(False),
+                                   "labelColor": color(MUTED), "fontSize": lit(10)}}],
+        "valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False), "start": lit(0)}}],
+        "categoryAxis": [{"properties": {"showAxisTitle": lit(False), "labelColor": color(INK), "fontSize": lit(11), "innerPadding": lit(30)}}],
+        "dataPoint": [{"properties": {"fill": color(BLUE)}, "selector": ser("Risk Model Expects")},
+                      {"properties": {"fill": color("#DCE6F4")}, "selector": ser("Risk Not Expected")}],
+        "labels": [{"properties": {"show": lit(True), "color": color(INK), "fontSize": lit(10), "labelPosition": lit("InsideBase"),
+                                   "labelDisplayUnits": lit(1000000), "labelPrecision": lint(2)}},
+                   {"properties": {"showSeries": lit(False)}, "selector": ser("Risk Not Expected")}],
+        # total label at the bar end = everything dated this quarter at that stage
+        "totals": [{"properties": {"show": lit(True), "color": color(MUTED), "fontSize": lit(10),
+                                   "labelDisplayUnits": lit(1000000), "labelPrecision": lint(2)}}],
+    }
+    sv = titled(visual(page, "stages", "barChart", 1310, 374, 500, 300, stage_q, stage_obj), "Scheduled vs expected",
+                "This quarter, by stage")
+    sv["visual"]["query"]["sortDefinition"] = {"sort": [{"field": column_ref("Dimension - Stage", "stage"), "direction": "Ascending"}]}
+    vs.append(sv)
+    # CRM hygiene: one bar per flag ('Dimension - Hygiene Flag'), most common first
+    hyg_q = {"Category": {"projections": [c("Dimension - Hygiene Flag", "flag", "Flag")]},
+             "Y": {"projections": [m("Risk Flag Count", "Deals")]}}
+    hyg_obj = {
+        "legend": [{"properties": {"show": lit(False)}}],
+        "valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False), "start": lit(0)}}],
+        "categoryAxis": [{"properties": {"showAxisTitle": lit(False), "labelColor": color(INK), "fontSize": lit(11), "innerPadding": lit(35)}}],
+        "dataPoint": [{"properties": {"fill": color(BLUE)}}],
+        "labels": [{"properties": {"show": lit(True), "color": color(INK), "fontSize": lit(11), "labelPosition": lit("OutsideEnd")}}],
+    }
+    hv = titled(visual(page, "hygiene", "clusteredBarChart", 1310, 690, 500, 294, hyg_q, hyg_obj), "CRM hygiene",
+                "Deals scheduled to close this quarter with each flag")
+    hv["visual"]["query"]["sortDefinition"] = {"sort": [{"field": measure_ref("Risk Flag Count"), "direction": "Descending"}]}
+    vs.append(hv)
     return vs
 
 

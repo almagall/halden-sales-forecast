@@ -1,20 +1,19 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "bd7ccefb9b23f94f4008",
   "position": {
     "x": 1310,
     "y": 374,
     "z": 1000,
-    "width": 500,
     "height": 214,
+    "width": 500,
     "tabOrder": 1000
   },
   "visual": {
     "visualType": "gauge",
-    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
-        "Y": {
+        "MaxValue": {
           "projections": [
             {
               "field": {
@@ -24,12 +23,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Chance to Hit Quota"
+                  "Property": "Gauge Max"
                 }
               },
-              "queryRef": "_Measures.Chance to Hit Quota",
-              "nativeQueryRef": "Chance to hit quota",
-              "displayName": "Chance to hit quota"
+              "queryRef": "_Measures.Gauge Max",
+              "nativeQueryRef": "Max",
+              "displayName": "Max"
             }
           ]
         },
@@ -52,7 +51,7 @@
             }
           ]
         },
-        "MaxValue": {
+        "Y": {
           "projections": [
             {
               "field": {
@@ -62,12 +61,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Gauge Max"
+                  "Property": "Chance to Hit Quota"
                 }
               },
-              "queryRef": "_Measures.Gauge Max",
-              "nativeQueryRef": "Max",
-              "displayName": "Max"
+              "queryRef": "_Measures.Chance to Hit Quota",
+              "nativeQueryRef": "Chance to hit quota",
+              "displayName": "Chance to hit quota"
             }
           ]
         }
@@ -125,30 +124,10 @@
                 }
               }
             },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "34D"
-                }
-              }
-            },
             "fontFamily": {
               "expr": {
                 "Literal": {
                   "Value": "'Segoe UI Light'"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "targetLabel": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
                 }
               }
             }
@@ -318,6 +297,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

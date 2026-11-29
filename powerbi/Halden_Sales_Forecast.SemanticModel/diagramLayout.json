@@ -230,7 +230,10 @@
           "zIndex": 0
         },
         {
-          "location": {},
+          "location": {
+            "x": 3258.1652338587492,
+            "y": 451.10581369910426
+          },
           "nodeIndex": "_Measures",
           "nodeLineageTag": "2753d293-87ce-566e-a45d-b58af606aa68",
           "size": {
@@ -240,9 +243,38 @@
           "zIndex": 0
         },
         {
-          "location": {},
+          "location": {
+            "x": 3542.1652338587492,
+            "y": 537.10581369910426
+          },
           "nodeIndex": "Dimension - Team Filter",
           "nodeLineageTag": "05c48348-df69-5695-8536-7a085632b08b",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 3826.1652338587492,
+            "y": 537.10581369910426
+          },
+          "nodeIndex": "Dimension - Forecast Part",
+          "nodeLineageTag": "9ae40b66-9ebb-5399-8b8a-b26b8fa808cc",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 4110.1652338587492,
+            "y": 537.10581369910426
+          },
+          "nodeIndex": "Dimension - Hygiene Flag",
+          "nodeLineageTag": "048be5b9-2ced-5829-9561-e3320851f9d9",
           "size": {
             "height": 128,
             "width": 234

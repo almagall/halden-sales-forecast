@@ -22,3 +22,4 @@ table 'Dimension - Hygiene Flag'
 		source = DATATABLE ( "flag_order", INTEGER, "flag", STRING, { { 1, "No activity in 14+ days" }, { 2, "Close date passed" }, { 3, "Close date pushed 2+ times" }, { 4, "Stuck in stage" }, { 5, "No next step" } } )
 
 	annotation PBI_Id = 3c29e02bceb25648933b1f09a6687a75
+
