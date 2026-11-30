@@ -350,7 +350,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'The model''s chance the deal is still open when the quarter ends, so it slips into a later quarter. Up is bad.'"
+                  "Value": "'If this deal is won, the model''s chance it closes in a later quarter instead of this one. Up is bad.'"
                 }
               }
             },
