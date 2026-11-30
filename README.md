@@ -69,7 +69,7 @@ Power BI (PBIP, generated from Python): Forecast · Deal Risk · Conversion · A
 
 ## Running it
 
-Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), a free [Neon](https://neon.tech) Postgres database, a free [Prefect Cloud](https://www.prefect.io) account, a Backblaze B2 bucket for MLflow artifacts, and Power BI Desktop (Windows).
+Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), a [Neon](https://neon.tech) Postgres database, a [Prefect Cloud](https://www.prefect.io) account, a Backblaze B2 bucket for MLflow artifacts, and Power BI Desktop (Windows).
 
 ```bash
 brew install libomp          # macOS only: LightGBM needs OpenMP
@@ -99,10 +99,6 @@ uv run pytest
 ```
 
 Then open `powerbi/Halden_Sales_Forecast.pbip` in Power BI Desktop and point the `Server` and `Database` parameters at your Neon database (use a read-only user).
-
-## Cost to run
-
-$0. Neon, Prefect Cloud and Backblaze B2 all run on their free tiers, and the report is built in the free Power BI Desktop. The only paid piece would be Power BI Pro (about $14 per user per month), needed only for people who view the report in the Power BI Service.
 
 ## What's next
 
