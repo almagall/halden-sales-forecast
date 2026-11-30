@@ -3,10 +3,10 @@
   "name": "61a6c0d9f41b2df61075",
   "position": {
     "x": 1310,
-    "y": 594,
+    "y": 574,
     "z": 1000,
     "width": 500,
-    "height": 176,
+    "height": 212,
     "tabOrder": 1000
   },
   "visual": {
@@ -287,7 +287,46 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Model P50 as a share of each team’s quota'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#6B7A92'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI'"
+                }
+              }
+            },
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'left'"
                 }
               }
             }

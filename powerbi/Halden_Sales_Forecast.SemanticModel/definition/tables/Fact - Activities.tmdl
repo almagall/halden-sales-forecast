@@ -30,7 +30,7 @@ table 'Fact - Activities'
 
 	column activity_date
 		dataType: dateTime
-		formatString: mmm d
+		formatString: mmm d, yyyy
 		lineageTag: 4becc5df-483c-5e26-aa92-658fc87dae4d
 		summarizeBy: none
 		sourceColumn: activity_date
