@@ -678,7 +678,7 @@ def conversion_page(page):
 
 
 def accuracy_page(page):
-    """Accuracy: can we trust the forecast? Coordinates match accuracy_bg() in backgrounds.py."""
+    """Accuracy: can we trust the forecast? All native visuals; coordinates match accuracy_bg() in backgrounds.py."""
     vs = header(page)
     cells = [
         ("Acc Model Error", "Acc Model Error Note", None),
@@ -687,11 +687,120 @@ def accuracy_page(page):
         ("Acc Retrain Due", "Acc Retrain Note", None),
         ("Acc Model In Use", "Acc Model Note", None),
     ]
-    vs += kpi_cells(page, cells, set())
-    vs.append(image(page, "methods", 122, 444, 1004, 245, "Acc Method Error SVG"))
-    vs.append(image(page, "calibration", 1214, 440, 600, 250, "Acc Calibration SVG"))
-    vs.append(image(page, "health", 122, 790, 1000, 170, "Acc Health SVG"))
-    vs.append(image(page, "commits", 1216, 796, 540, 188, "Acc Rep Commit SVG"))
+    vs += kpi_cells(page, cells, set(),
+                    labels=["Typical model error", "Weeks within ±10%", "Calibration gap (pts)", "Retrain due", "Model in use"],
+                    tips=["The model's average miss on the final quarter total at this week of the quarter, across quarters "
+                          "that finished before the selected week. The note ranks it against the other three methods.",
+                          "Share of weeks, across finished quarters, where the model's call landed within 10% of the final total.",
+                          "For deals the model scored 50% or higher: how many points more (or less) often they actually won than scored. "
+                          "Positive = the model was too cautious on likely deals.",
+                          "Whether this week's health checks call for a retrain. The model retrains when both checks fire, "
+                          "or every 4 weeks on schedule.",
+                          "The model version that scored deals in the selected week, its type and how long ago it was trained."])
+    sel = lambda t: {"metadata": f"_Measures.{t}"}
+    mexpr = lambda name: {"expr": measure_ref(name)}
+
+    # forecast error by method: native line chart over week of quarter, one measure per method
+    series = [("Acc Err Model", "Model", BLUE, "solid", 3), ("Acc Err Rep Commit", "Rep commit", "#E9A23B", "solid", 2),
+              ("Acc Err CRM", "CRM stage %", "#7C8BA1", "solid", 2), ("Acc Err Historical", "Historical rates", "#C3CEDF", "dashed", 1.5)]
+    err_q = {"Category": {"projections": [c("Fact - Forecast Accuracy", "week_of_quarter", "Week")]},
+             "Y": {"projections": [m(t, n) for t, n, *_ in series]}}
+    err_obj = {
+        "legend": [{"properties": {"show": lit(True), "position": lit("Top"), "showTitle": lit(False),
+                                   "labelColor": color(MUTED), "fontSize": lit(10)}}],
+        "valueAxis": [{"properties": {"showAxisTitle": lit(False), "start": lit(0), "gridlineStyle": lit("dotted"),
+                                      "gridlineColor": color("#E2E9F3"), "labelColor": color(MUTED)}}],
+        "categoryAxis": [{"properties": {"axisType": lit("Scalar"), "start": lit(1), "end": mexpr("Weeks in Quarter"),
+                                         "showAxisTitle": lit(False), "gridlineShow": lit(False), "labelColor": color(MUTED)}}],
+        "dataPoint": [{"properties": {"fill": color(c_)}, "selector": sel(t)} for t, _, c_, _, _ in series],
+        "lineStyles": [{"properties": {"showMarker": lit(False)}}]
+                      + [{"properties": {"lineStyle": lit(ls), "strokeWidth": lit(w)}, "selector": sel(t)} for t, _, _, ls, w in series],
+        "xAxisReferenceLine": [{"properties": {
+            "show": lit(True), "displayName": lit("This week"), "value": mexpr("Selected Week of Quarter"), "lineColor": color(INK),
+            "style": lit("dashed"), "transparency": lit(30), "position": lit("back"), "dataLabelShow": lit(True),
+            "dataLabelText": lit("Name"), "dataLabelColor": color(INK), "dataLabelHorizontalPosition": lit("right"),
+            "dataLabelVerticalPosition": lit("above")}, "selector": {"id": "1"}}],
+    }
+    vs.append(titled(visual(page, "methods", "lineChart", 106, 374, 714, 290, err_q, err_obj), "Forecast error by method",
+                     "Average miss by week of quarter, quarters finished before this week · lower is better"))
+    # widths total 270 of 310 and room for 4 rows, so no scrollbars
+    meth_cols = [(c("Fact - Forecast Accuracy", "method", "Method"), 108), (m("Acc Method Error At Week", "Error now"), 72),
+                 (m("Acc Method Within 10", "Within ±10%"), 100)]
+    mt = conv_table(page, "methodtable", 828, 410, 320, 250, meth_cols, size=10.5, pad=5, sort=("Acc Method Error At Week", "Ascending"))
+    vs.append(info_tip(titled(mt, "At this week", size=13),
+                       "Error now: each method's average miss at this week of the quarter, in finished quarters. "
+                       "Within ±10%: share of all weeks where the method landed within 10% of the final total."))
+
+    # calibration: native scatter (one dot per 10-pt band, sized by deals) + the three called-out bands as a table
+    cal_q = {"Category": {"projections": [c("Fact - Calibration", "band", "Band")]},
+             "X": {"projections": [m("Acc Cal Scored", "Model's chance")]},
+             "Y": {"projections": [m("Acc Cal Won", "Actually won")]},
+             "Size": {"projections": [m("Acc Cal Deals", "Deals")]}}
+    cal_obj = {
+        "legend": [{"properties": {"show": lit(False)}}],
+        # axes run a little past 0-100% so the biggest (lowest-band) dot isn't clipped at the corner
+        "categoryAxis": [{"properties": {"start": lit(-0.05), "end": lit(1.05), "showAxisTitle": lit(True), "titleText": lit("Model's chance"),
+                                         "titleColor": color(MUTED), "labelColor": color(MUTED), "gridlineShow": lit(False)}}],
+        "valueAxis": [{"properties": {"start": lit(-0.05), "end": lit(1.05), "showAxisTitle": lit(True), "titleText": lit("Actually won"),
+                                      "titleColor": color(MUTED), "labelColor": color(MUTED), "gridlineStyle": lit("dotted"),
+                                      "gridlineColor": color("#E2E9F3")}}],
+        "dataPoint": [{"properties": {"fill": color(BLUE)}}],
+        "categoryLabels": [{"properties": {"show": lit(False)}}],
+        # the diagonal (scored = won): dots above it won more often than the model said
+        # symmetry shading, as Power BI Desktop saves it (object "plotAreaShading", theme colors): the y = x diagonal
+        "plotAreaShading": [{"properties": {
+            "show": lit(True), "displayName": lit("Symmetry shading 1"), "transparency": {"expr": {"Literal": {"Value": "80D"}}},
+            "upperShadingColor": {"solid": {"color": {"expr": {"ThemeDataColor": {"ColorId": 2, "Percent": 0}}}}},
+            "lowerShadingColor": {"solid": {"color": {"expr": {"ThemeDataColor": {"ColorId": 4, "Percent": 0}}}}}}}],
+    }
+    vs.append(info_tip(titled(visual(page, "calibration", "scatterChart", 1196, 374, 352, 290, cal_q, cal_obj), "Calibration",
+                              "Model's chance vs how often deals won"),
+                       "One dot per 10-point band of the model's chance, sized by deal count, from quarters that finished "
+                       "before the selected week, company-wide. Dots above the diagonal won more often than the model said."))
+# widths total 236 of 276; the table takes the room the narrower scatter frees up
+    cal_cols = [(c("Fact - Calibration", "band", "Band"), 64), (m("Acc Cal Scored Callout", "Scored"), 58),
+                (m("Acc Cal Won Callout", "Won"), 48), (m("Acc Cal Gap Callout", "Gap"), 66)]
+    ct = conv_table(page, "caltable", 1554, 410, 276, 250, cal_cols, size=10.5, pad=5)
+    vs.append(info_tip(titled(ct, "Scored vs won", size=13),
+                       "Three bands called out by a fixed rule: the lowest, middle and highest band the model scored 20% or "
+                       "higher. Gap = won minus scored; positive means deals won more often than the model said."))
+
+    # model health: native table, one row per check, with a sparkline of the last 4 weekly values and a status pill
+    hc = "Dimension - Health Check"
+    health_cols = [(c(hc, "check_name", "Check"), 150), (c(hc, "description", "What it measures"), 290),
+                   (sparkline("Acc Health Point", "Fact - Model Health", "snapshot_week", "Last 4 weeks"), 190),
+                   (m("Acc Health Now", "Now"), 120), (m("Acc Health Threshold", "Retrains at"), 120),
+                   (m("Acc Health Status", "Status"), 100)]
+    ht = conv_table(page, "health", 106, 704, 1040, 282, health_cols, size=12, pad=12)
+    status_q = ht["visual"]["query"]["queryState"]["Values"]["projections"][5]["queryRef"]
+    ht["visual"]["objects"]["values"].append(
+        {"properties": {"backColor": {"solid": {"color": {"expr": measure_ref("Color Acc Health Status")}}},
+                        "fontColor": {"solid": {"color": {"expr": measure_ref("Color Acc Health Status Text")}}}},
+         "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": status_q}})
+    ht["visual"]["query"]["sortDefinition"] = {"sort": [{"field": column_ref(hc, "check_name"), "direction": "Ascending"}]}
+    vs.append(info_tip(titled(ht, "Model health", "Weekly checks that trigger a retrain · company-wide"),
+                       "The model retrains when both checks fire at once, or every 4 weeks on schedule. Data drift: share of "
+                       "the model's inputs whose distribution has shifted. Accuracy drift: recent error divided by the error "
+                       "when the model was trained (above 1.10x = getting worse)."))
+
+    # rep commit bias: native bar chart, + = commits high, - = commits low; red at 25%+ off, gray = new rep
+    rep_q = {"Category": {"projections": [c("Dimension - Rep", "rep_name", "Rep")]},
+             "Y": {"projections": [m("Acc Rep Bias", "Commit vs closed")]},
+             "Tooltips": {"projections": [m("Acc Rep Track Record", "Track record")]}}
+    rep_obj = {
+        "legend": [{"properties": {"show": lit(False)}}],
+        "valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False)}}],
+        "categoryAxis": [{"properties": {"showAxisTitle": lit(False), "labelColor": color(INK), "fontSize": lit(9.5), "innerPadding": lit(12)}}],
+        "dataPoint": [{"properties": {"fill": {"solid": {"color": {"expr": measure_ref("Color Acc Rep Bias")}}}},
+                       "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}}],
+        "labels": [{"properties": {"show": lit(True), "color": color(INK), "fontSize": lit(9.5), "labelPosition": lit("OutsideEnd")}}],
+    }
+    rv = visual(page, "commits", "clusteredBarChart", 1196, 700, 620, 290, rep_q, rep_obj)
+    rv["visual"]["query"]["sortDefinition"] = {"sort": [{"field": measure_ref("Acc Rep Bias"), "direction": "Descending"}]}
+    vs.append(info_tip(titled(rv, "Rep commit bias", "Commit at this point vs what closed, last 4 quarters · right = commits high"),
+                       "Each rep's commit at this week of the quarter compared with what they actually closed, over the last "
+                       "4 finished quarters. +90% = committed nearly twice what closed. Red = 25%+ off either way; gray = new "
+                       "rep with under 4 quarters of history."))
     return vs
 
 

@@ -34,6 +34,7 @@ ref table _Measures
 ref table 'Dimension - Team Filter'
 ref table 'Dimension - Hygiene Flag'
 ref table 'Dimension - Forecast Part'
+ref table 'Dimension - Health Check'
 
 ref cultureInfo en-US
 

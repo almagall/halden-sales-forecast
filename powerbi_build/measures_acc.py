@@ -19,10 +19,9 @@ RC = "'Fact - Rep Commits'"
 REP = "'Dimension - Rep'"
 SW = "'Dimension - Snapshot Week'"
 FOLDER = "Accuracy"
-AMBER = "rgb(233,162,59)"
-GRAY = "rgb(185,198,216)"
-FAINT = "rgb(205,214,228)"
-SLATE = "rgb(124,139,161)"
+CORAL_HEX = "#E8607A"
+TEAL_HEX = "#1FB394"
+GRAY_HEX = "#B9C6D8"
 DRIFT_SHARE, BRIER_RATIO, RETRAIN_EVERY = 0.5, 1.1, 4
 
 CTX = f"""VAR _week = [Selected Week]
@@ -99,7 +98,7 @@ RETURN IF ( ISBLANK ( _mine ), "No finished quarters yet",
 m("Acc Calibration Gap", f"""VAR _t = CALCULATETABLE ( {CAL}, {FIN_CAL}, {CAL}[avg_predicted] >= 0.5 )
 VAR _n = SUMX ( _t, {CAL}[deals] )
 RETURN IF ( _n > 0, DIVIDE ( SUMX ( _t, {CAL}[deals] * ( {CAL}[actual_rate] - {CAL}[avg_predicted] ) ), _n ) * 100 )""",
-  '+0" pts";-0" pts";0" pts"')
+  "+0;-0;0")  # points; the card title says "pts" (a "p" in the value clips at 28pt)
 m("Acc Calibration Note", """VAR _g = [Acc Calibration Gap]
 RETURN SWITCH ( TRUE (), ISBLANK ( _g ), "No finished quarters yet",
     ROUND ( _g, 0 ) > 0, "Likely deals win more often than scored",
@@ -124,208 +123,79 @@ RETURN IF ( ISBLANK ( _hw ), "No health check yet",
     SWITCH ( _type, "lightgbm", "LightGBM", "logistic", "Logistic regression", _type ) & " · "
         & IF ( _age = 0, "trained this week", _age & IF ( _age = 1, " week old", " weeks old" ) ) )""")
 
-# ---------------------------------------------------------------- forecast error by method
-m("Acc Method Error SVG", f"""-- average abs % error by week of quarter per method, finished quarters before the selected week
-VAR _pts =
-    ADDCOLUMNS (
-        CALCULATETABLE ( SUMMARIZE ( {A}, {A}[method], {A}[week_of_quarter] ), {FIN_A}, {TEAM_A} ),
-        "@e", CALCULATE ( AVERAGE ( {A}[abs_pct_error] ), {FIN_A}, {TEAM_A} )
-    )
-VAR _maxwk = MAXX ( _pts, {A}[week_of_quarter] )
-VAR _ymax = MIN ( 0.6, MAX ( 0.2, ROUNDUP ( MAXX ( _pts, [@e] ) * 10, 0 ) / 10 ) )
-VAR _x0 = 50
-VAR _w = 740
-VAR _h = 200
-VAR _grid =
-    CONCATENATEX ( GENERATESERIES ( 0, ROUND ( _ymax * 10, 0 ) ),
-        VAR _y = 10 + _h * ( 1 - [Value] / 10 / _ymax )
-        RETURN "<line x1='" & _x0 & "' x2='" & ( _x0 + _w ) & "' y1='" & FORMAT ( _y, "0.0" ) & "' y2='" & FORMAT ( _y, "0.0" ) & "' stroke='{LINE}'/>"
-            & "<text x='" & ( _x0 - 8 ) & "' y='" & FORMAT ( _y + 4, "0.0" ) & "' text-anchor='end' font-family='Segoe UI' font-size='11' fill='{MUTED}'>" & [Value] * 10 & "%</text>", "" )
-VAR _xlab =
-    CONCATENATEX ( FILTER ( GENERATESERIES ( 1, _maxwk ), MOD ( [Value], 2 ) = 1 ),
-        "<text x='" & FORMAT ( _x0 + _w * ( [Value] - 1 ) / ( _maxwk - 1 ), "0.0" ) & "' y='" & ( 10 + _h + 18 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='11' fill='{MUTED}'>W" & [Value] & "</text>", "" )
-VAR _xw = _x0 + _w * ( _wq - 1 ) / ( _maxwk - 1 )
-VAR _mark =
-    "<line x1='" & FORMAT ( _xw, "0.0" ) & "' x2='" & FORMAT ( _xw, "0.0" ) & "' y1='4' y2='" & ( 10 + _h ) & "' stroke='{INK}' stroke-dasharray='3 3'/>"
-        & "<text x='" & FORMAT ( _xw + 6, "0.0" ) & "' y='14' font-family='Segoe UI' font-size='11.5' font-weight='600' fill='{INK}'>This week (W" & _wq & ")</text>"
-VAR _methods = ADDCOLUMNS ( DISTINCT ( SELECTCOLUMNS ( _pts, "@m", {A}[method] ) ),
-    "@ord", SWITCH ( [@m], "Historical rates", 1, "CRM stage %", 2, "Rep commit", 3, "Model", 4, 0 ),
-    "@col", SWITCH ( [@m], "Model", "{BLUE}", "Rep commit", "{AMBER}", "CRM stage %", "{SLATE}", "{FAINT}" ) )
-VAR _lines =
-    CONCATENATEX ( _methods,
-        VAR _m = [@m]
-        VAR _c = [@col]
-        VAR _mine = FILTER ( _pts, {A}[method] = _m )
-        VAR _ev = MAXX ( FILTER ( _mine, {A}[week_of_quarter] = _wq ), [@e] )
-        RETURN
-            "<polyline points='"
-                & CONCATENATEX ( _mine, FORMAT ( _x0 + _w * ( {A}[week_of_quarter] - 1 ) / ( _maxwk - 1 ), "0.0" ) & "," & FORMAT ( 10 + _h * ( 1 - [@e] / _ymax ), "0.0" ), " ", {A}[week_of_quarter], ASC )
-                & "' fill='none' stroke='" & _c & "' stroke-width='" & SWITCH ( _m, "Model", "3.5", "Historical rates", "1.5", "2.2" ) & "'"
-                & IF ( _m = "Historical rates", " stroke-dasharray='4 4'", "" ) & " stroke-linejoin='round' stroke-linecap='round'/>"
-                & IF ( NOT ISBLANK ( _ev ), "<circle cx='" & FORMAT ( _xw, "0.0" ) & "' cy='" & FORMAT ( 10 + _h * ( 1 - _ev / _ymax ), "0.0" ) & "' r='" & IF ( _m = "Model", 5, 4 ) & "' fill='" & _c & "'/>" ),
-        "", [@ord], ASC )
-VAR _rank = ADDCOLUMNS ( _methods,
-    "@ev", VAR _mm = [@m] RETURN MAXX ( FILTER ( _pts, {A}[method] = _mm && {A}[week_of_quarter] = _wq ), [@e] ),
-    "@wi", VAR _mm = [@m] RETURN CALCULATE ( {WITHIN}, {A}[method] = _mm, {FIN_A}, {TEAM_A} ) )
-VAR _list =
-    CONCATENATEX ( _rank,
-        VAR _ev = [@ev]
-        VAR _o = [@ord]
-        VAR _i = COUNTROWS ( FILTER ( _rank, [@ev] < _ev || ( [@ev] = _ev && [@ord] > _o ) ) )
-        VAR _y = 22 + _i * 46
-        RETURN
-            "<rect x='830' y='" & ( _y - 9 ) & "' width='10' height='10' rx='3' fill='" & [@col] & "'/>"
-                & "<text x='846' y='" & _y & "' font-family='Segoe UI' font-size='13' fill='{INK}'>" & [@m] & "</text>"
-                & "<text x='1000' y='" & _y & "' text-anchor='end' font-family='Segoe UI' font-size='15' font-weight='600' fill='{INK}'>" & IF ( ISBLANK ( _ev ), "–", FORMAT ( _ev, "0.0%" ) ) & "</text>"
-                & "<text x='846' y='" & ( _y + 17 ) & "' font-family='Segoe UI' font-size='11.5' fill='{MUTED}'>within ±10% in " & FORMAT ( [@wi], "0%" ) & " of weeks</text>",
-        "" )
-RETURN IF ( NOT ISEMPTY ( _pts ) && _maxwk > 1,
-    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -14 1040 254'>"
-        & "<text x='830' y='-4' font-family='Segoe UI' font-size='11' font-weight='600' letter-spacing='0.8' fill='{MUTED}'>ERROR AT W" & _wq & "</text>"
-        & _grid & _xlab & _mark & _lines & _list & "</svg>",
-    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1040 254'><text x='520' y='120' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='{MUTED}'>No finished quarters before this week</text></svg>" )""",
-  category="ImageUrl")
+# ---------------------------------------------------------------- forecast error by method (native line chart over week_of_quarter)
+# one measure per method so each line gets its own color and style; finished quarters before the selected week only
+METHODS = [("Model", "Acc Err Model"), ("Rep commit", "Acc Err Rep Commit"), ("CRM stage %", "Acc Err CRM"),
+           ("Historical rates", "Acc Err Historical")]
+for meth, name in METHODS:
+    m(name, f'RETURN CALCULATE ( AVERAGE ( {A}[abs_pct_error] ), {A}[method] = "{meth}", {FIN_A}, {TEAM_A} )', "0%")
+# summary table (rows = method): error at the selected week, share of weeks within 10%
+m("Acc Method Error At Week", f"RETURN IF ( HASONEVALUE ( {A}[method] ), CALCULATE ( AVERAGE ( {A}[abs_pct_error] ), {A}[week_of_quarter] = _wq, {FIN_A}, {TEAM_A} ) )", "0.0%")
+m("Acc Method Within 10", f"RETURN IF ( HASONEVALUE ( {A}[method] ), CALCULATE ( {WITHIN}, {FIN_A}, {TEAM_A} ) )", "0%")
 
-# ---------------------------------------------------------------- calibration
-m("Acc Calibration SVG", f"""-- model's chance vs actual win rate by 10-pt bucket, out-of-sample scores, quarters finished before the selected week
--- buckets with under 100 deals are left out; call-outs = lowest, middle and highest bucket scored 20%+ (fixed rule)
-VAR _b =
+# ---------------------------------------------------------------- calibration (native scatter over 'Fact - Calibration'[band])
+# per 10-pt band, weighted by deals; bands with under 100 deals are left out (too few to judge)
+CAL_N = f"CALCULATE ( SUM ( {CAL}[deals] ), {FIN_CAL} )"
+m("Acc Cal Deals", f"VAR _n = {CAL_N}\nRETURN IF ( _n >= 100, _n )", "#,0")
+m("Acc Cal Scored", f"""VAR _n = {CAL_N}
+RETURN IF ( _n >= 100, DIVIDE ( CALCULATE ( SUMX ( {CAL}, {CAL}[deals] * {CAL}[avg_predicted] ), {FIN_CAL} ), _n ) )""", "0%")
+m("Acc Cal Won", f"""VAR _n = {CAL_N}
+RETURN IF ( _n >= 100, DIVIDE ( CALCULATE ( SUMX ( {CAL}, {CAL}[deals] * {CAL}[actual_rate] ), {FIN_CAL} ), _n ) )""", "0%")
+add(FOLDER, "Acc Cal Gap", """VAR _s = [Acc Cal Scored]
+VAR _w = [Acc Cal Won]
+RETURN IF ( NOT ISBLANK ( _s ) && NOT ISBLANK ( _w ), ROUND ( ( _w - _s ) * 100, 0 ) )""", '+0" pts";-0" pts";0" pts"')
+# the three bands called out in the side table: lowest, middle and highest band scored 20%+ (fixed rule, unchanged)
+m("Acc Cal Callout", f"""VAR _cand =
     FILTER (
-        ADDCOLUMNS (
-            CALCULATETABLE ( VALUES ( {CAL}[bucket] ), {FIN_CAL} ),
-            "@n", CALCULATE ( SUM ( {CAL}[deals] ), {FIN_CAL} ),
-            "@p", DIVIDE ( CALCULATE ( SUMX ( {CAL}, {CAL}[deals] * {CAL}[avg_predicted] ), {FIN_CAL} ), CALCULATE ( SUM ( {CAL}[deals] ), {FIN_CAL} ) ),
-            "@a", DIVIDE ( CALCULATE ( SUMX ( {CAL}, {CAL}[deals] * {CAL}[actual_rate] ), {FIN_CAL} ), CALCULATE ( SUM ( {CAL}[deals] ), {FIN_CAL} ) )
-        ),
-        [@n] >= 100
-    )
-VAR _x0 = 46
-VAR _s = 190
-VAR _dots =
-    CONCATENATEX ( _b,
-        "<circle cx='" & FORMAT ( _x0 + _s * [@p], "0.0" ) & "' cy='" & FORMAT ( _s * ( 1 - [@a] ), "0.0" )
-            & "' r='" & FORMAT ( 3 + 6 * SQRT ( MIN ( [@n], 6000 ) / 6000 ), "0.0" ) & "' fill='{BLUE}' fill-opacity='0.85'/>", "" )
-VAR _axes =
-    "<rect x='" & _x0 & "' y='0' width='" & _s & "' height='" & _s & "' fill='none' stroke='{LINE}'/>"
-        & "<line x1='" & _x0 & "' y1='" & _s & "' x2='" & ( _x0 + _s ) & "' y2='0' stroke='{GRAY}' stroke-dasharray='4 4'/>"
-        & CONCATENATEX ( {{ 0, 0.5, 1 }},
-            "<text x='" & ( _x0 - 6 ) & "' y='" & FORMAT ( _s * ( 1 - [Value] ) + 4, "0" ) & "' text-anchor='end' font-family='Segoe UI' font-size='11' fill='{MUTED}'>" & FORMAT ( [Value], "0%" ) & "</text>"
-            & "<text x='" & FORMAT ( _x0 + _s * [Value], "0" ) & "' y='" & ( _s + 16 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='11' fill='{MUTED}'>" & FORMAT ( [Value], "0%" ) & "</text>", "" )
-        & "<text x='" & ( _x0 + _s / 2 ) & "' y='" & ( _s + 34 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='11.5' fill='{MUTED}'>Model's chance →</text>"
-        & "<text x='12' y='" & ( _s / 2 ) & "' transform='rotate(-90 12 " & ( _s / 2 ) & ")' text-anchor='middle' font-family='Segoe UI' font-size='11.5' fill='{MUTED}'>Actually won →</text>"
-VAR _cand = FILTER ( _b, {CAL}[bucket] >= 2 )
+        -- the row's band (and bucket, its sort-by column, which visuals group by too) is cleared to see every band
+        ADDCOLUMNS ( CALCULATETABLE ( VALUES ( {CAL}[bucket] ), {FIN_CAL}, REMOVEFILTERS ( {CAL}[band], {CAL}[bucket] ) ),
+            "@n", VAR _bk = {CAL}[bucket] RETURN CALCULATE ( SUM ( {CAL}[deals] ), {FIN_CAL}, REMOVEFILTERS ( {CAL}[band] ), {CAL}[bucket] = _bk ) ),
+        [@n] >= 100 && {CAL}[bucket] >= 2 )
 VAR _k = COUNTROWS ( _cand )
 VAR _lo = MINX ( _cand, {CAL}[bucket] )
 VAR _hi = MAXX ( _cand, {CAL}[bucket] )
 VAR _mid = MINX ( FILTER ( _cand, VAR _bk = {CAL}[bucket] RETURN COUNTROWS ( FILTER ( _cand, {CAL}[bucket] < _bk ) ) = INT ( _k / 2 ) ), {CAL}[bucket] )
-VAR _picks = FILTER ( _cand, {CAL}[bucket] = _lo || {CAL}[bucket] = _mid || {CAL}[bucket] = _hi )
-VAR _calls =
-    CONCATENATEX ( _picks,
-        VAR _bk = {CAL}[bucket]
-        VAR _i = COUNTROWS ( FILTER ( _picks, {CAL}[bucket] < _bk ) )
-        VAR _g = ROUND ( ( [@a] - [@p] ) * 100, 0 )
-        RETURN
-            "<text x='" & ( _x0 + _s + 34 ) & "' y='" & ( 30 + _i * 50 ) & "' font-family='Segoe UI' font-size='13.5' fill='{INK}'>Scored <tspan font-weight='600'>"
-                & FORMAT ( [@p], "0%" ) & "</tspan> → won <tspan font-weight='600'>" & FORMAT ( [@a], "0%" ) & "</tspan></text>"
-                & "<text x='" & ( _x0 + _s + 34 ) & "' y='" & ( 48 + _i * 50 ) & "' font-family='Segoe UI' font-size='11.5' fill='{MUTED}'>" & FORMAT ( _g, "+0;-0;0" ) & " pts</text>",
-        "", {CAL}[bucket], ASC )
-VAR _note =
-    "<text x='" & ( _x0 + _s + 34 ) & "' y='182' font-family='Segoe UI' font-size='12' fill='{MUTED}'>Dots above the line = deals won</text>"
-        & "<text x='" & ( _x0 + _s + 34 ) & "' y='198' font-family='Segoe UI' font-size='12' fill='{MUTED}'>more often than the model said</text>"
-RETURN IF ( NOT ISEMPTY ( _b ),
-    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -8 600 250'>" & _axes & _dots & _calls & _note & "</svg>",
-    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 250'><text x='300' y='120' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='{MUTED}'>No finished quarters before this week</text></svg>" )""",
-  category="ImageUrl")
+VAR _b = SELECTEDVALUE ( {CAL}[bucket] )
+RETURN IF ( NOT ISBLANK ( _b ) && ( _b = _lo || _b = _mid || _b = _hi ), 1 )""", "0")
+for nm, src in [("Acc Cal Scored Callout", "Acc Cal Scored"), ("Acc Cal Won Callout", "Acc Cal Won")]:
+    add(FOLDER, nm, f"IF ( [Acc Cal Callout] = 1, [{src}] )", "0%")
+add(FOLDER, "Acc Cal Gap Callout", "IF ( [Acc Cal Callout] = 1, [Acc Cal Gap] )", '+0" pts";-0" pts";0" pts"')
 
-# ---------------------------------------------------------------- model health
-SPARK = """VAR _w = 220
-VAR _sh = 40
-VAR _xs = 300
-VAR _thrY = 4 + ( _sh - 8 ) * ( 1 - ( _thr - _lo ) / ( _hi - _lo ) )
-VAR _pts = FILTER ( _last, NOT ISBLANK ( [@v] ) )
-VAR _cnt = COUNTROWS ( _pts )
-VAR _lastV = MAXX ( TOPN ( 1, _pts, {H}[snapshot_week], DESC ), [@v] )
-VAR _bad = _lastV > _thr
-VAR _line =
-    CONCATENATEX ( _pts,
-        VAR _sw = {H}[snapshot_week]
-        VAR _i = COUNTROWS ( FILTER ( _pts, {H}[snapshot_week] < _sw ) )
-        RETURN FORMAT ( _xs + 4 + ( _w - 8 ) * DIVIDE ( _i, MAX ( _cnt - 1, 1 ) ), "0.0" ) & "," & FORMAT ( _y0 + 4 + ( _sh - 8 ) * ( 1 - ( MIN ( MAX ( [@v], _lo ), _hi ) - _lo ) / ( _hi - _lo ) ), "0.0" ),
-        " ", {H}[snapshot_week], ASC )"""
+# ---------------------------------------------------------------- model health (native table over 'Dimension - Health Check')
+# rows: 1 = data drift (share of inputs drifting, retrain signal above 50%), 2 = accuracy drift (Brier ratio, above 1.10x)
+HC = "'Dimension - Health Check'"
+CHECK_COL = f'SWITCH ( SELECTEDVALUE ( {HC}[check_order] ), 1, {H}[drift_share], 2, {H}[brier_ratio] )'
+m("Acc Health Point", f"""-- sparkline point (axis = 'Fact - Model Health'[snapshot_week]): the check's value in that week, last 4 checks only
+VAR _w = MAX ( {H}[snapshot_week] )
+-- the 4th most recent check on or before the selected week: points before it stay blank
+VAR _from = MINX ( TOPN ( 4, CALCULATETABLE ( VALUES ( {H}[snapshot_week] ), REMOVEFILTERS ( {H} ), {H}[snapshot_week] <= _week ),
+    {H}[snapshot_week], DESC ), {H}[snapshot_week] )
+VAR _c = MIN ( {HC}[check_order] )
+VAR _v = SWITCH ( _c, 1, MAX ( {H}[drift_share] ), 2, MAX ( {H}[brier_ratio] ) )
+RETURN IF ( _w >= _from && _w <= _week, _v )""", "0.00")
+m("Acc Health Value", f"""{HW}
+VAR _c = SELECTEDVALUE ( {HC}[check_order] )
+RETURN IF ( NOT ISBLANK ( _hw ), SWITCH ( _c, 1, {hv('drift_share')}, 2, {hv('brier_ratio')} ) )""", "0.00")
+add(FOLDER, "Acc Health Now", f"""VAR _v = [Acc Health Value]
+RETURN SWITCH ( SELECTEDVALUE ( {HC}[check_order] ),
+    1, IF ( ISBLANK ( _v ), "No check yet", FORMAT ( _v, "0%" ) ),
+    2, IF ( ISBLANK ( _v ), "Too few graded deals", FORMAT ( _v, "0.00" ) & "x" ) )""")
+add(FOLDER, "Acc Health Threshold", f"""SWITCH ( SELECTEDVALUE ( {HC}[check_order] ), 1, "Above {DRIFT_SHARE:.0%}", 2, "Above {BRIER_RATIO:.2f}x" )""")
+add(FOLDER, "Acc Health Status", f"""VAR _v = [Acc Health Value]
+VAR _thr = SWITCH ( SELECTEDVALUE ( {HC}[check_order] ), 1, {DRIFT_SHARE}, 2, {BRIER_RATIO} )
+RETURN IF ( HASONEVALUE ( {HC}[check_order] ), IF ( ISBLANK ( _v ), "–", IF ( _v > _thr, "Signal", "OK" ) ) )""")
+add(FOLDER, "Color Acc Health Status", f"""SWITCH ( [Acc Health Status], "Signal", "{CORAL_HEX}", "OK", "{TEAL_HEX}", "#FFFFFF" )""")
+add(FOLDER, "Color Acc Health Status Text", """IF ( [Acc Health Status] IN { "OK", "Signal" }, "#FFFFFF", "#7C8BA1" )""")
 
-
-def health_row(label, sub, col, thr, lo, hi, fmt, suffix, y0, missing):
-    spark = SPARK.replace("{H}", H)
-    return f"""VAR _row{y0} =
-    VAR _y0 = {y0}
-    VAR _thr = {thr}
-    VAR _lo = {lo}
-    VAR _hi = {hi}
-    VAR _last = ADDCOLUMNS ( _weeks, "@v", CALCULATE ( MAX ( {H}[{col}] ) ) )
-    {spark.replace(chr(10), chr(10) + '    ')}
-    RETURN
-        "<text x='0' y='" & ( _y0 + 18 ) & "' font-family='Segoe UI' font-size='14.5' font-weight='600' fill='{INK}'>{label}</text>"
-            & "<text x='0' y='" & ( _y0 + 36 ) & "' font-family='Segoe UI' font-size='12' fill='{MUTED}'>{sub}</text>"
-            & "<line x1='" & _xs & "' x2='" & ( _xs + _w ) & "' y1='" & FORMAT ( _y0 + _thrY, "0.0" ) & "' y2='" & FORMAT ( _y0 + _thrY, "0.0" ) & "' stroke='{CORAL}' stroke-dasharray='4 3'/>"
-            & "<text x='" & ( _xs + _w + 4 ) & "' y='" & FORMAT ( _y0 + _thrY + 4, "0.0" ) & "' font-family='Segoe UI' font-size='10.5' fill='{CORAL}'>" & FORMAT ( _thr, "{fmt}" ) & "{suffix}</text>"
-            & IF ( _cnt > 1, "<polyline points='" & _line & "' fill='none' stroke='{BLUE}' stroke-width='2.2'/>", "" )
-            & "<text x='590' y='" & ( _y0 + 26 ) & "' font-family='Segoe UI' font-size='17' font-weight='600' fill='{INK}'>" & IF ( ISBLANK ( _lastV ), "–", FORMAT ( _lastV, "{fmt}" ) & "{suffix}" ) & "</text>"
-            & IF ( ISBLANK ( _lastV ),
-                "<text x='680' y='" & ( _y0 + 25 ) & "' font-family='Segoe UI' font-size='12' fill='{MUTED}'>{missing}</text>",
-                "<rect x='680' y='" & ( _y0 + 11 ) & "' width='" & IF ( _bad, 60, 40 ) & "' height='20' rx='10' fill='" & IF ( _bad, "{CORAL}", "{TEAL}" ) & "'/>"
-                    & "<text x='" & IF ( _bad, 710, 700 ) & "' y='" & ( _y0 + 25 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='12' font-weight='600' fill='white'>" & IF ( _bad, "Signal", "OK" ) & "</text>" )"""
-
-
-m("Acc Health SVG", f"""-- the two weekly retrain checks (monitoring/drift.py), last 4 checks up to the selected week, company-wide
-VAR _weeks = TOPN ( 4, CALCULATETABLE ( VALUES ( {H}[snapshot_week] ), REMOVEFILTERS ( {H} ), {H}[snapshot_week] <= _week ), {H}[snapshot_week], DESC )
-{health_row("Data drift", "Share of the model’s inputs drifting", "drift_share", DRIFT_SHARE, 0, 0.8, "0%", "", 0, "No check yet")}
-{health_row("Accuracy drift", "Recent error vs error when trained", "brier_ratio", BRIER_RATIO, 0.7, 1.3, "0.00", "x", 66, "Too few graded deals")}
-RETURN IF ( NOT ISEMPTY ( _weeks ),
-    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 170'>"
-        & _row0 & "<line x1='0' x2='1000' y1='56' y2='56' stroke='{LINE}'/>" & _row66 & "<line x1='0' x2='1000' y1='122' y2='122' stroke='{LINE}'/>"
-        & "<text x='0' y='150' font-family='Segoe UI' font-size='12' fill='{MUTED}'>Retrains when both checks fire, or every {RETRAIN_EVERY} weeks · last 4 weekly checks shown</text></svg>",
-    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 170'><text x='500' y='80' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='{MUTED}'>No health checks before this week</text></svg>" )""",
-  category="ImageUrl")
-
-# ---------------------------------------------------------------- rep commit bias
-m("Acc Rep Commit SVG", f"""-- commit at this week of quarter vs what closed, last 4 quarters that finished before the selected week
--- bias = total commit / total closed - 1; red when 25%+ off either way; reps with under 4 such quarters shown as new (gray)
-VAR _r =
-    FILTER (
-        ADDCOLUMNS (
-            VALUES ( {REP}[rep_name] ),
-            "@c", CALCULATE ( SUM ( {RC}[commit_amount] ), {RC}[week_of_quarter] = _wq, {FIN4_RC}, {TEAM_RC} ),
-            "@f", CALCULATE ( SUM ( {RC}[final_won] ), {RC}[week_of_quarter] = _wq, {FIN4_RC}, {TEAM_RC} ),
-            "@q", CALCULATE ( DISTINCTCOUNT ( {RC}[quarter] ), {RC}[week_of_quarter] = _wq, {FIN4_RC}, {TEAM_RC} )
-        ),
-        [@f] > 0
-    )
-VAR _rb = ADDCOLUMNS ( _r, "@b", [@c] / [@f] - 1, "@new", [@q] < 4 )
-VAR _cx0 = 120
-VAR _cw = 330
-VAR _rh = 17
-VAR _n = COUNTROWS ( _rb )
-VAR _zero = _cx0 + _cw * 0.6 / 1.8
-VAR _rows =
-    CONCATENATEX ( _rb,
-        VAR _b = [@b]
-        VAR _new = [@new]
-        VAR _nm = {REP}[rep_name]
-        VAR _i = COUNTROWS ( FILTER ( _rb, ( [@new] = FALSE () && _new ) || ( [@new] = _new && ( [@b] > _b || ( [@b] = _b && {REP}[rep_name] < _nm ) ) ) ) )
-        VAR _y = _i * _rh
-        VAR _xb = _cx0 + _cw * ( MIN ( MAX ( _b, -0.6 ), 1.2 ) + 0.6 ) / 1.8
-        VAR _col = IF ( _new, "{GRAY}", IF ( ABS ( _b ) >= 0.25, "{CORAL}", "rgb(150,190,245)" ) )
-        RETURN
-            "<text x='0' y='" & ( _y + 12 ) & "' font-family='Segoe UI' font-size='12' fill='" & IF ( _new, "{GRAY}", "{INK}" ) & "'>" & _nm & IF ( _new, " (new)", "" ) & "</text>"
-                & "<rect x='" & FORMAT ( MIN ( _zero, _xb ), "0.0" ) & "' y='" & ( _y + 3 ) & "' width='" & FORMAT ( MAX ( ABS ( _xb - _zero ), 2 ), "0.0" ) & "' height='10' rx='3' fill='" & _col & "'/>"
-                & "<text x='520' y='" & ( _y + 12 ) & "' text-anchor='end' font-family='Segoe UI' font-size='12' font-weight='600' fill='"
-                & IF ( _new, "{GRAY}", IF ( ABS ( _b ) >= 0.25, "{CORAL}", "{INK}" ) ) & "'>" & FORMAT ( _b, "+0%;-0%;0%" ) & "</text>",
-        "" )
-RETURN IF ( _n > 0,
-    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 " & ( _n * _rh + 18 ) & "'>"
-        & "<line x1='" & FORMAT ( _zero, "0.0" ) & "' x2='" & FORMAT ( _zero, "0.0" ) & "' y1='0' y2='" & ( _n * _rh ) & "' stroke='{INK}' stroke-width='1.2'/>"
-        & _rows
-        & "<text x='" & FORMAT ( _cx0 + _cw * 0.1 / 1.8, "0.0" ) & "' y='" & ( _n * _rh + 13 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='10.5' fill='{MUTED}'>commits low</text>"
-        & "<text x='" & FORMAT ( _cx0 + _cw * 1.5 / 1.8, "0.0" ) & "' y='" & ( _n * _rh + 13 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='10.5' fill='{MUTED}'>commits high</text></svg>",
-    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 190'><text x='270' y='90' text-anchor='middle' font-family='Segoe UI' font-size='14' fill='{MUTED}'>No finished quarters before this week</text></svg>" )""",
-  category="ImageUrl")
+# ---------------------------------------------------------------- rep commit bias (native bar over 'Dimension - Rep'[rep_name])
+# bias = total commit at this week of quarter / total closed - 1, last 4 quarters that finished before the selected week
+RC_F = f"{RC}[week_of_quarter] = _wq, {FIN4_RC}, {TEAM_RC}"
+m("Acc Rep Bias", f"""VAR _c = CALCULATE ( SUM ( {RC}[commit_amount] ), {RC_F} )
+VAR _f = CALCULATE ( SUM ( {RC}[final_won] ), {RC_F} )
+RETURN IF ( _f > 0, _c / _f - 1 )""", '+0%;-0%;0%')
+m("Acc Rep Quarters", f"RETURN IF ( NOT ISBLANK ( [Acc Rep Bias] ), CALCULATE ( DISTINCTCOUNT ( {RC}[quarter] ), {RC_F} ) )", "0")
+# red when 25%+ off either way, light blue otherwise, gray for reps with under 4 finished quarters (too new to judge)
+add(FOLDER, "Color Acc Rep Bias", f"""VAR _b = [Acc Rep Bias]
+RETURN SWITCH ( TRUE (), [Acc Rep Quarters] < 4, "{GRAY_HEX}", ABS ( _b ) >= 0.25, "{CORAL_HEX}", "#96BEF5" )""")
+add(FOLDER, "Acc Rep Track Record", """VAR _q = [Acc Rep Quarters]
+RETURN IF ( NOT ISBLANK ( _q ), IF ( _q < 4, "New: " & _q & IF ( _q = 1, " quarter", " quarters" ) & " of history", _q & " quarters" ) )""")

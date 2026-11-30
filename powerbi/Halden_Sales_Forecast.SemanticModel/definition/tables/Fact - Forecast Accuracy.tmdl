@@ -9,7 +9,7 @@ table 'Fact - Forecast Accuracy'
 
 	column week_of_quarter
 		dataType: int64
-		formatString: 0
+		formatString: "W"0
 		lineageTag: 0a9f411e-11e8-57eb-8103-03c2a64c330e
 		summarizeBy: none
 		sourceColumn: week_of_quarter

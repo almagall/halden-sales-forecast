@@ -42,6 +42,12 @@ table 'Fact - Calibration'
 		summarizeBy: sum
 		sourceColumn: actual_rate
 
+	column band = FORMAT ( 'Fact - Calibration'[bucket] * 10, "0" ) & "–" & FORMAT ( 'Fact - Calibration'[bucket] * 10 + 10, "0" ) & "%"
+		dataType: string
+		lineageTag: 11ccc390-cd51-5204-9abf-566d3d5ac38c
+		summarizeBy: none
+		sortByColumn: bucket
+
 	partition 'Fact - Calibration' = m
 		mode: import
 		source =

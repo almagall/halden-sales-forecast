@@ -56,13 +56,20 @@ TYPES = {
 }
 
 # text labels sorted by another column (e.g. "Nov 16, 2026" in date order)
-SORT_BY = {("dim_snapshot_week", "week_label"): "snapshot_week", ("dim_stage", "stage"): "stage_order"}
+SORT_BY = {("dim_snapshot_week", "week_label"): "snapshot_week", ("dim_stage", "stage"): "stage_order",
+           ("rpt_calibration", "band"): "bucket"}
 
 # column display formats (e.g. week numbers shown as W1, W2 on chart axes)
-FORMATS = {("rpt_forecast_weekly", "week_of_quarter"): '"W"0', ("rpt_activities", "activity_date"): "mmm d"}
+FORMATS = {("rpt_forecast_weekly", "week_of_quarter"): '"W"0', ("rpt_forecast_accuracy", "week_of_quarter"): '"W"0',
+           ("rpt_activities", "activity_date"): "mmm d"}
 
 # calculated columns added after the view's columns (DAX; computed in the model, nothing changes in the database)
 CALC_COLUMNS = {
+    # 10-point band label for the calibration chart and table ("20–30%"); sorts by bucket
+    "rpt_calibration": [(
+        "band",
+        ["FORMAT ( 'Fact - Calibration'[bucket] * 10, \"0\" ) & \"–\" & FORMAT ( 'Fact - Calibration'[bucket] * 10 + 10, \"0\" ) & \"%\""],
+    )],
     "rpt_deals": [(
         "deal_label",
         # unique row label for tables: deal names can repeat (same company, same product), so a repeated
@@ -102,8 +109,10 @@ def table_tmdl(view: str, name: str, cols) -> str:
         if pgtype == "date":
             lines += ["\t\tannotation UnderlyingDateTimeDataType = Date", ""]
     for cname, dax in CALC_COLUMNS.get(view, []):
-        lines += [f"\tcolumn {q(cname)} =", *[f"\t\t\t{d}" for d in dax], "\t\tdataType: string",
-                  f"\t\tlineageTag: {tag(name + '/' + cname)}", "\t\tsummarizeBy: none", ""]
+        lines += [f"\tcolumn {q(cname)} =", *[f"\t\t\t{d}" for d in dax], "\t\tdataType: string"]
+        if (view, cname) in SORT_BY:
+            lines.append(f"\t\tsortByColumn: {SORT_BY[(view, cname)]}")
+        lines += [f"\t\tlineageTag: {tag(name + '/' + cname)}", "\t\tsummarizeBy: none", ""]
     lines += [
         f"\tpartition {q(name)} = m",
         "\t\tmode: import",

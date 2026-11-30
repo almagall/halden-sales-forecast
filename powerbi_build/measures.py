@@ -369,6 +369,16 @@ def forecast_part_tmdl() -> str:
                            sort_col="part_order")
 
 
+def health_check_tmdl() -> str:
+    """'Dimension - Health Check': the two weekly retrain checks as rows, for the Accuracy page's Model health table."""
+    return calc_table_tmdl("Dimension - Health Check",
+                           [("check_order", "int64", True), ("check_name", "string", False), ("description", "string", False)],
+                           'DATATABLE ( "check_order", INTEGER, "check_name", STRING, "description", STRING, '
+                           '{ { 1, "Data drift", "Share of the model\u2019s inputs drifting" }, '
+                           '{ 2, "Accuracy drift", "Recent error vs error when trained" } } )',
+                           sort_col="check_order")
+
+
 def team_filter_tmdl() -> str:
     """'Dimension - Team Filter': disconnected table for the All teams / East / West buttons.
 

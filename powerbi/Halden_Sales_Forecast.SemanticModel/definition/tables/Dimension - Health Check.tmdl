@@ -1,0 +1,33 @@
+table 'Dimension - Health Check'
+	lineageTag: b4965b1e-2a0e-5eb9-ac50-1d83e7c36d04
+
+	column check_order
+		dataType: int64
+		isHidden
+		lineageTag: a390d9b3-0eeb-56d5-be2b-2e61ecea5881
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [check_order]
+
+	column check_name
+		dataType: string
+		lineageTag: b3c28941-d1f9-567a-904f-775d80fe5f1e
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [check_name]
+		sortByColumn: check_order
+
+	column description
+		dataType: string
+		lineageTag: db1c1b8e-faaf-5784-a7cd-a84cb249f8c8
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [description]
+		sortByColumn: check_order
+
+	partition 'Dimension - Health Check' = calculated
+		mode: import
+		source = DATATABLE ( "check_order", INTEGER, "check_name", STRING, "description", STRING, { { 1, "Data drift", "Share of the model’s inputs drifting" }, { 2, "Accuracy drift", "Recent error vs error when trained" } } )
+
+	annotation PBI_Id = 4921819f37ce563fb5fb0d8d918be4f2
+
