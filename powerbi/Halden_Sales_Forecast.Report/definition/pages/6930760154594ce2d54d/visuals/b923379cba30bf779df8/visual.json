@@ -1,17 +1,16 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "b923379cba30bf779df8",
   "position": {
     "x": 1196,
     "y": 374,
     "z": 1000,
-    "width": 352,
     "height": 290,
+    "width": 352,
     "tabOrder": 1000
   },
   "visual": {
     "visualType": "scatterChart",
-    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
         "Category": {
@@ -29,8 +28,27 @@
               },
               "queryRef": "Fact - Calibration.band",
               "nativeQueryRef": "Band",
-              "displayName": "Band",
-              "active": true
+              "active": true,
+              "displayName": "Band"
+            }
+          ]
+        },
+        "Size": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Acc Cal Deals"
+                }
+              },
+              "queryRef": "_Measures.Acc Cal Deals",
+              "nativeQueryRef": "Deals",
+              "displayName": "Deals"
             }
           ]
         },
@@ -49,6 +67,7 @@
               },
               "queryRef": "_Measures.Acc Cal Scored",
               "nativeQueryRef": "Model's chance",
+              "active": true,
               "displayName": "Model's chance"
             }
           ]
@@ -69,25 +88,6 @@
               "queryRef": "_Measures.Acc Cal Won",
               "nativeQueryRef": "Actually won",
               "displayName": "Actually won"
-            }
-          ]
-        },
-        "Size": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Acc Cal Deals"
-                }
-              },
-              "queryRef": "_Measures.Acc Cal Deals",
-              "nativeQueryRef": "Deals",
-              "displayName": "Deals"
             }
           ]
         }
@@ -672,6 +672,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

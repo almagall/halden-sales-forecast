@@ -3,6 +3,7 @@
   "name": "6930760154594ce2d54d",
   "displayName": "Accuracy",
   "displayOption": "FitToPage",
+  "visibility": "HiddenInViewMode",
   "height": 1080,
   "width": 1920,
   "objects": {

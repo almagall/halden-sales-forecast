@@ -251,23 +251,6 @@ table _Measures
 		displayFolder: Forecast
 		lineageTag: 395f3059-8888-57a7-97de-d2ca1180a1ae
 
-	measure 'Usual Share Closed by Now' =
-			-- median share of the final total that had closed by this week of the quarter, across quarters that finished
-			-- before the selected one (no hindsight). Compares shares, not dollars, so bigger and smaller quarters line up.
-			VAR _q = [Selected Quarter]
-			VAR _wk = [Selected Week of Quarter]
-			VAR _team = [Selected Team]
-			VAR _past = CALCULATETABLE ( VALUES ( 'Fact - Forecast'[quarter] ), REMOVEFILTERS ( 'Fact - Forecast' ), 'Fact - Forecast'[quarter] < _q, 'Fact - Forecast'[team] = _team )
-			VAR _shares = ADDCOLUMNS ( _past, "@share",
-			    VAR _pq = 'Fact - Forecast'[quarter]
-			    VAR _won = CALCULATE ( MAX ( 'Fact - Forecast'[won_to_date] ), REMOVEFILTERS ( 'Fact - Forecast' ), 'Fact - Forecast'[quarter] = _pq, 'Fact - Forecast'[team] = _team, 'Fact - Forecast'[week_of_quarter] = _wk )
-			    VAR _final = CALCULATE ( MAX ( 'Fact - Forecast'[actual] ), REMOVEFILTERS ( 'Fact - Forecast' ), 'Fact - Forecast'[quarter] = _pq, 'Fact - Forecast'[team] = _team )
-			    RETURN DIVIDE ( _won, _final ) )
-			RETURN MEDIANX ( FILTER ( _shares, NOT ISBLANK ( [@share] ) ), [@share] )
-		formatString: 0%
-		displayFolder: Forecast
-		lineageTag: 0e8f2819-db39-599e-a012-3a7b03e5f24f
-
 	measure 'Pace Target to Date' = [Quarter Quota] * [Usual Share Closed by Now]
 		formatString: \$#,0
 		displayFolder: Forecast
@@ -527,60 +510,9 @@ table _Measures
 			RETURN
 			    IF ( NOT ISBLANK ( _p ), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 290 20'>" & _dots & "</svg>" )
 		formatString: General
-		dataCategory: ImageUrl
 		displayFolder: Visuals
 		lineageTag: 7c1d28e4-bce1-518f-8830-95e52073800e
-
-	measure 'Gauge Min' = 0
-		formatString: 0%
-		displayFolder: Visuals
-		lineageTag: 154227e1-294c-5744-be34-d9a599e7c868
-
-	measure 'Gauge Max' = 1
-		formatString: 0%
-		displayFolder: Visuals
-		lineageTag: da1bafe4-b869-5d69-8261-4018a9bab697
-
-	measure 'Outlook Note Text' = "As of week " & [Selected Week of Quarter] & "  ·  " & [Model Version Label]
-		formatString: General
-		displayFolder: Visuals
-		lineageTag: cf31940a-3039-5020-aa72-31d63ecc54e1
-
-	measure 'Team % of Quota' =
-			-- each team's model P50 as a share of its quota in the selected week (category = 'Fact - Forecast'[team]; the 'All' row stays blank)
-			VAR _week = [Selected Week]
-			VAR _t = SELECTEDVALUE ( 'Fact - Forecast'[team] )
-			RETURN
-			    IF ( _t <> "All",
-			        DIVIDE (
-			            CALCULATE ( MAX ( 'Fact - Forecast'[model_p50] ), REMOVEFILTERS ( 'Fact - Forecast'[snapshot_week] ), 'Fact - Forecast'[snapshot_week] = _week ),
-			            CALCULATE ( MAX ( 'Fact - Forecast'[quota] ), REMOVEFILTERS ( 'Fact - Forecast'[snapshot_week] ), 'Fact - Forecast'[snapshot_week] = _week ) ) )
-		formatString: 0%
-		displayFolder: Visuals
-		lineageTag: 45b8977e-a28c-5508-af6a-053771c85e79
-
-	measure 'Color Team Bar' =
-			-- green at or above quota, blue below; the team not selected in the header is greyed out
-			VAR _sel = [Selected Team]
-			VAR _t = SELECTEDVALUE ( 'Fact - Forecast'[team] )
-			VAR _p = [Team % of Quota]
-			RETURN SWITCH ( TRUE (), _sel <> "All" && _t <> _sel, "#C9D4E3", _p >= 1, "#1FB394", "#2F7FEA" )
-		formatString: General
-		displayFolder: Visuals
-		lineageTag: eb38e145-2dbe-55ed-802d-da46b1aa7b1f
-
-	measure 'Forecast Part Value' =
-			-- Forecast mix: each part of the expected quarter total (category = 'Dimension - Forecast Part'[part])
-			SWITCH ( SELECTEDVALUE ( 'Dimension - Forecast Part'[part_order] ),
-			    1, [Won to Date], 2, [Expected from Open Deals], 3, [Expected from New Deals] )
-		formatString: \$#,0
-		displayFolder: Visuals
-		lineageTag: 8ddc12fc-cd15-56df-baab-0c724c458e73
-
-	measure 'Color Forecast Part' = SWITCH ( SELECTEDVALUE ( 'Dimension - Forecast Part'[part_order] ), 1, "#2F7FEA", 2, "#38BDF8", "#B9C6D8" )
-		formatString: General
-		displayFolder: Visuals
-		lineageTag: ff32ec58-bcb4-5c50-ba09-588f550cc7c3
+		dataCategory: ImageUrl
 
 	measure 'Risk Dated Deals' =
 			VAR _week = [Selected Week]
@@ -899,47 +831,6 @@ table _Measures
 		displayFolder: Deal risk
 		lineageTag: 0fadb009-e38b-5736-92cc-3208ef5dc688
 
-	measure 'Review Trend Point' =
-			-- one point of the native sparkline (axis = 'Fact - Deal Week'[snapshot_week]): this deal's win chance in that week,
-			-- only for the last 6 weeks up to the selected week and within the selected quarter (before the quarter began,
-			-- "chance to win this quarter" referred to a different quarter); later weeks stay blank, so no hindsight
-			VAR _week = [Selected Week]
-			VAR _qstart = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ),
-			    'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _from = MAX ( _week - 35, _qstart )
-			VAR _w = CALCULATE ( MAX ( 'Fact - Deal Week'[snapshot_week] ), REMOVEFILTERS ( 'Dimension - Stage' ) )  -- the deal may have been in an earlier stage then
-			-- only for deals on the review list (Review Amount pins the selected week and the row's stage); without this gate every
-			-- deal x stage pairing with any history would add an empty row to the table
-			VAR _listed = NOT ISBLANK ( [Review Amount] )
-			RETURN IF ( _listed && _w >= _from && _w <= _week, CALCULATE ( MAX ( 'Fact - Deal Week'[p_won_this_quarter] ), REMOVEFILTERS ( 'Dimension - Stage' ) ) )
-		formatString: 0%
-		displayFolder: Deal risk
-		lineageTag: 79f56de4-199c-53d1-ac78-16b9c5fc14f1
-
-	measure 'Risk Not Expected' =
-			-- the part of the dated amount the model does not expect to close; stacked after Model expects, the bar's length is the dated total
-			VAR _rest = [Open Pipeline This Quarter] - [Risk Model Expects]
-			RETURN IF ( NOT ISBLANK ( [Open Pipeline This Quarter] ), MAX ( _rest, 0 ) )
-		formatString: \$#,0
-		displayFolder: Deal risk
-		lineageTag: e76d12c9-8492-5103-a554-f6a81f186ae9
-
-	measure 'Risk Flag Count' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _flag = SELECTEDVALUE ( 'Dimension - Hygiene Flag'[flag_order] )  -- one bar per flag
-			RETURN
-			    CALCULATE (
-			        COUNTROWS ( 'Fact - Deal Week' ),
-			        'Fact - Deal Week'[snapshot_week] = _week,
-			        'Fact - Deal Week'[closes_this_quarter] = TRUE (),
-			        KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Team'[team] ), _team = "All" || 'Dimension - Team'[team] = _team ) ),
-			        FILTER ( 'Fact - Deal Week', SWITCH ( _flag, 1, 'Fact - Deal Week'[flag_no_recent_activity], 2, 'Fact - Deal Week'[flag_close_date_passed], 3, 'Fact - Deal Week'[flag_pushed_2plus], 4, 'Fact - Deal Week'[flag_stuck_in_stage], 5, 'Fact - Deal Week'[flag_no_next_step], FALSE () ) )
-			    )
-		formatString: #,0
-		displayFolder: Deal risk
-		lineageTag: 3271cad0-8d58-51d9-98f1-08e09c4cd745
-
 	measure 'Conv Win Rate QTD' =
 			VAR _week = [Selected Week]
 			VAR _team = [Selected Team]
@@ -1190,6 +1081,502 @@ table _Measures
 		formatString: General
 		displayFolder: Conversion
 		lineageTag: 5207e557-8c20-5df6-8331-925b1b4f131d
+
+	measure 'Acc Model Error' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			RETURN CALCULATE ( AVERAGE ( 'Fact - Forecast Accuracy'[abs_pct_error] ), 'Fact - Forecast Accuracy'[method] = "Model", 'Fact - Forecast Accuracy'[week_of_quarter] = _wq, KEEPFILTERS ( FILTER ( ALL ( 'Fact - Forecast Accuracy'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Forecast Accuracy'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Forecast Accuracy'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week ) ), 'Fact - Forecast Accuracy'[team] = _team )
+		formatString: 0.0%
+		displayFolder: Accuracy
+		lineageTag: 8ea38633-9662-563b-9b07-3e0328fde2d4
+
+	measure 'Acc Model Error Note' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _t = FILTER ( ADDCOLUMNS (
+			        ALL ( 'Fact - Forecast Accuracy'[method] ),
+			        "@v", CALCULATE ( CALCULATE ( AVERAGE ( 'Fact - Forecast Accuracy'[abs_pct_error] ), 'Fact - Forecast Accuracy'[week_of_quarter] = _wq ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Forecast Accuracy'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Forecast Accuracy'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Forecast Accuracy'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week ) ), 'Fact - Forecast Accuracy'[team] = _team )
+			    ), NOT ISBLANK ( [@v] ) )
+			VAR _mine = MAXX ( FILTER ( _t, 'Fact - Forecast Accuracy'[method] = "Model" ), [@v] )
+			VAR _pos = COUNTROWS ( FILTER ( _t, [@v] < _mine ) ) + 1
+			VAR _n = COUNTROWS ( _t )
+			VAR _other = TOPN ( 1, FILTER ( _t, 'Fact - Forecast Accuracy'[method] <> "Model" ), [@v], ASC )
+			VAR _oname = MAXX ( _other, 'Fact - Forecast Accuracy'[method] )
+			VAR _oval = MAXX ( _other, [@v] )
+			RETURN IF ( ISBLANK ( _mine ), "No finished quarters yet",
+			    "At W" & _wq & " · " & IF ( _pos = 1, "best", IF ( _pos = 2, "2nd best", IF ( _pos = 3, "3rd", "last" ) ) ) & " of " & _n
+			        & " · " & IF ( _pos = 1, "next: ", "" ) & LOWER ( _oname ) & " " & FORMAT ( _oval, "0.0%" ) )
+		formatString: General
+		displayFolder: Accuracy
+		lineageTag: ada67c97-e85f-5d43-b292-77d29b9589f0
+
+	measure 'Acc Within 10' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			RETURN CALCULATE ( AVERAGEX ( 'Fact - Forecast Accuracy', IF ( 'Fact - Forecast Accuracy'[within_10], 1, 0 ) ), 'Fact - Forecast Accuracy'[method] = "Model", KEEPFILTERS ( FILTER ( ALL ( 'Fact - Forecast Accuracy'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Forecast Accuracy'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Forecast Accuracy'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week ) ), 'Fact - Forecast Accuracy'[team] = _team )
+		formatString: 0%
+		displayFolder: Accuracy
+		lineageTag: c1eb1898-f238-5e42-9931-84cefc04af2d
+
+	measure 'Acc Within 10 Note' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _t = FILTER ( ADDCOLUMNS (
+			        ALL ( 'Fact - Forecast Accuracy'[method] ),
+			        "@v", CALCULATE ( AVERAGEX ( 'Fact - Forecast Accuracy', IF ( 'Fact - Forecast Accuracy'[within_10], 1, 0 ) ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Forecast Accuracy'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Forecast Accuracy'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Forecast Accuracy'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week ) ), 'Fact - Forecast Accuracy'[team] = _team )
+			    ), NOT ISBLANK ( [@v] ) )
+			VAR _mine = MAXX ( FILTER ( _t, 'Fact - Forecast Accuracy'[method] = "Model" ), [@v] )
+			VAR _pos = COUNTROWS ( FILTER ( _t, [@v] > _mine ) ) + 1
+			VAR _n = COUNTROWS ( _t )
+			VAR _other = TOPN ( 1, FILTER ( _t, 'Fact - Forecast Accuracy'[method] <> "Model" ), [@v], DESC )
+			RETURN IF ( ISBLANK ( _mine ), "No finished quarters yet",
+			    IF ( _pos = 1, "Best", IF ( _pos = 2, "2nd best", IF ( _pos = 3, "3rd", "Last" ) ) ) & " of " & _n & " · "
+			        & IF ( _pos = 1, "next: ", "best: " ) & LOWER ( MAXX ( _other, 'Fact - Forecast Accuracy'[method] ) ) & " " & FORMAT ( MAXX ( _other, [@v] ), "0%" ) )
+		formatString: General
+		displayFolder: Accuracy
+		lineageTag: 3ce8cf6d-0212-51dc-84f5-258d7906c241
+
+	measure 'Acc Calibration Gap' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _t = CALCULATETABLE ( 'Fact - Calibration', KEEPFILTERS ( FILTER ( ALL ( 'Fact - Calibration'[quarter_end] ), 'Fact - Calibration'[quarter_end] < _week ) ), 'Fact - Calibration'[avg_predicted] >= 0.5 )
+			VAR _n = SUMX ( _t, 'Fact - Calibration'[deals] )
+			RETURN IF ( _n > 0, DIVIDE ( SUMX ( _t, 'Fact - Calibration'[deals] * ( 'Fact - Calibration'[actual_rate] - 'Fact - Calibration'[avg_predicted] ) ), _n ) * 100 )
+		formatString: +0;-0;0
+		displayFolder: Accuracy
+		lineageTag: c5827d99-4a8a-5280-9b1c-544b04c490e0
+
+	measure 'Acc Calibration Note' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _g = [Acc Calibration Gap]
+			RETURN SWITCH ( TRUE (), ISBLANK ( _g ), "No finished quarters yet",
+			    ROUND ( _g, 0 ) > 0, "Likely deals win more often than scored",
+			    ROUND ( _g, 0 ) < 0, "Likely deals win less often than scored",
+			    "Likely deals win as often as scored" )
+		formatString: General
+		displayFolder: Accuracy
+		lineageTag: 82323c90-48dd-5c1c-a36a-a41e288b2338
+
+	measure 'Acc Retrain Due' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _hw = CALCULATE ( MAX ( 'Fact - Model Health'[snapshot_week] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] <= _week )
+			RETURN IF ( ISBLANK ( _hw ), "–", IF ( ( CALCULATE ( MAXX ( 'Fact - Model Health', IF ( 'Fact - Model Health'[retrain_due], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw ) = 1 ), "Yes", "No" ) )
+		formatString: General
+		displayFolder: Accuracy
+		lineageTag: ddf4bbab-6adb-5662-b161-df831b14d3de
+
+	measure 'Acc Retrain Note' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _hw = CALCULATE ( MAX ( 'Fact - Model Health'[snapshot_week] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] <= _week )
+			VAR _due = ( CALCULATE ( MAXX ( 'Fact - Model Health', IF ( 'Fact - Model Health'[retrain_due], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw ) = 1 )
+			VAR _left = 4 - CALCULATE ( MAX ( 'Fact - Model Health'[weeks_since_training] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw )
+			RETURN SWITCH ( TRUE (), ISBLANK ( _hw ), "No health check yet",
+			    _due, "Reason: " & CALCULATE ( MAX ( 'Fact - Model Health'[retrain_reason] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw ),
+			    _left <= 1, "Next scheduled retrain in 1 week",
+			    "Next scheduled retrain in " & _left & " weeks" )
+		formatString: General
+		displayFolder: Accuracy
+		lineageTag: c0ffd772-fc64-58d4-85ca-db59f15f8d19
+
+	measure 'Acc Model In Use' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _hw = CALCULATE ( MAX ( 'Fact - Model Health'[snapshot_week] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] <= _week )
+			RETURN IF ( ISBLANK ( _hw ), "–", "v" & CALCULATE ( MAX ( 'Fact - Model Health'[production_version] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw ) )
+		formatString: General
+		displayFolder: Accuracy
+		lineageTag: 2fe49476-cc5a-5878-809e-623027d04636
+
+	measure 'Acc Model Note' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _wq = [Selected Week of Quarter]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _hw = CALCULATE ( MAX ( 'Fact - Model Health'[snapshot_week] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] <= _week )
+			VAR _v = CALCULATE ( MAX ( 'Fact - Model Health'[production_version] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw )
+			VAR _type = CALCULATE ( MAX ( 'Fact - Model Versions'[model_type] ), REMOVEFILTERS ( 'Fact - Model Versions' ), 'Fact - Model Versions'[version] = _v )
+			VAR _age = CALCULATE ( MAX ( 'Fact - Model Health'[weeks_since_training] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw )
+			RETURN IF ( ISBLANK ( _hw ), "No health check yet",
+			    SWITCH ( _type, "lightgbm", "LightGBM", "logistic", "Logistic regression", _type ) & " · "
+			        & IF ( _age = 0, "trained this week", _age & IF ( _age = 1, " week old", " weeks old" ) ) )
+		formatString: General
+		displayFolder: Accuracy
+		lineageTag: 5faf7ce6-3839-5062-956f-ba18ef36800c
+
+	measure 'Usual Share Closed by Now' =
+			-- median share of the final total that had closed by this week of the quarter, across quarters that finished
+			-- before the selected one (no hindsight). Compares shares, not dollars, so bigger and smaller quarters line up.
+			VAR _q = [Selected Quarter]
+			VAR _wk = [Selected Week of Quarter]
+			VAR _team = [Selected Team]
+			VAR _past = CALCULATETABLE ( VALUES ( 'Fact - Forecast'[quarter] ), REMOVEFILTERS ( 'Fact - Forecast' ), 'Fact - Forecast'[quarter] < _q, 'Fact - Forecast'[team] = _team )
+			VAR _shares = ADDCOLUMNS ( _past, "@share",
+			    VAR _pq = 'Fact - Forecast'[quarter]
+			    VAR _won = CALCULATE ( MAX ( 'Fact - Forecast'[won_to_date] ), REMOVEFILTERS ( 'Fact - Forecast' ), 'Fact - Forecast'[quarter] = _pq, 'Fact - Forecast'[team] = _team, 'Fact - Forecast'[week_of_quarter] = _wk )
+			    VAR _final = CALCULATE ( MAX ( 'Fact - Forecast'[actual] ), REMOVEFILTERS ( 'Fact - Forecast' ), 'Fact - Forecast'[quarter] = _pq, 'Fact - Forecast'[team] = _team )
+			    RETURN DIVIDE ( _won, _final ) )
+			RETURN MEDIANX ( FILTER ( _shares, NOT ISBLANK ( [@share] ) ), [@share] )
+		formatString: 0%
+		displayFolder: Forecast
+		lineageTag: 0e8f2819-db39-599e-a012-3a7b03e5f24f
+
+	measure 'Gauge Min' = 0
+		formatString: 0%
+		displayFolder: Visuals
+		lineageTag: 154227e1-294c-5744-be34-d9a599e7c868
+
+	measure 'Gauge Max' = 1
+		formatString: 0%
+		displayFolder: Visuals
+		lineageTag: da1bafe4-b869-5d69-8261-4018a9bab697
+
+	measure 'Outlook Note Text' = "As of week " & [Selected Week of Quarter] & "  ·  " & [Model Version Label]
+		formatString: General
+		displayFolder: Visuals
+		lineageTag: cf31940a-3039-5020-aa72-31d63ecc54e1
+
+	measure 'Team % of Quota' =
+			-- each team's model P50 as a share of its quota in the selected week (category = 'Fact - Forecast'[team]; the 'All' row stays blank)
+			VAR _week = [Selected Week]
+			VAR _t = SELECTEDVALUE ( 'Fact - Forecast'[team] )
+			RETURN
+			    IF ( _t <> "All",
+			        DIVIDE (
+			            CALCULATE ( MAX ( 'Fact - Forecast'[model_p50] ), REMOVEFILTERS ( 'Fact - Forecast'[snapshot_week] ), 'Fact - Forecast'[snapshot_week] = _week ),
+			            CALCULATE ( MAX ( 'Fact - Forecast'[quota] ), REMOVEFILTERS ( 'Fact - Forecast'[snapshot_week] ), 'Fact - Forecast'[snapshot_week] = _week ) ) )
+		formatString: 0%
+		displayFolder: Visuals
+		lineageTag: 45b8977e-a28c-5508-af6a-053771c85e79
+
+	measure 'Color Team Bar' =
+			-- green at or above quota, blue below; the team not selected in the header is greyed out
+			VAR _sel = [Selected Team]
+			VAR _t = SELECTEDVALUE ( 'Fact - Forecast'[team] )
+			VAR _p = [Team % of Quota]
+			RETURN SWITCH ( TRUE (), _sel <> "All" && _t <> _sel, "#C9D4E3", _p >= 1, "#1FB394", "#2F7FEA" )
+		formatString: General
+		displayFolder: Visuals
+		lineageTag: eb38e145-2dbe-55ed-802d-da46b1aa7b1f
+
+	measure 'Forecast Part Value' =
+			-- Forecast mix: each part of the expected quarter total (category = 'Dimension - Forecast Part'[part])
+			SWITCH ( SELECTEDVALUE ( 'Dimension - Forecast Part'[part_order] ),
+			    1, [Won to Date], 2, [Expected from Open Deals], 3, [Expected from New Deals] )
+		formatString: \$#,0
+		displayFolder: Visuals
+		lineageTag: 8ddc12fc-cd15-56df-baab-0c724c458e73
+
+	measure 'Color Forecast Part' = SWITCH ( SELECTEDVALUE ( 'Dimension - Forecast Part'[part_order] ), 1, "#2F7FEA", 2, "#38BDF8", "#B9C6D8" )
+		formatString: General
+		displayFolder: Visuals
+		lineageTag: ff32ec58-bcb4-5c50-ba09-588f550cc7c3
+
+	measure 'DD Win Chance' =
+			VAR _week = [Selected Week]
+			RETURN CALCULATE ( MAX ( 'Fact - Deal Week'[p_won_this_quarter] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+		formatString: 0%
+		displayFolder: Deal detail
+		lineageTag: c64d5c95-3b76-5077-9016-3e3202e5747b
+
+	measure 'DD Win Note' =
+			VAR _week = [Selected Week]
+			VAR _now = CALCULATE ( MAX ( 'Fact - Deal Week'[p_won_this_quarter] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			VAR _prev = CALCULATE ( MAX ( 'Fact - Deal Week'[p_won_this_quarter] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week - 7 )
+			VAR _d = ROUND ( ( _now - _prev ) * 100, 0 )
+			RETURN SWITCH ( TRUE (), ISBLANK ( _now ), "Not open this week", ISBLANK ( _prev ), "First week scored",
+			    _d = 0, "No change vs last week",
+			    IF ( _d < 0, "▼ ", "▲ " ) & ABS ( _d ) & " pts vs last week" )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: 23bb25bf-dbb9-5122-b2a0-f60b047dda25
+
+	measure 'Color DD Win Note' =
+			VAR _week = [Selected Week]
+			VAR _now = CALCULATE ( MAX ( 'Fact - Deal Week'[p_won_this_quarter] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			VAR _prev = CALCULATE ( MAX ( 'Fact - Deal Week'[p_won_this_quarter] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week - 7 )
+			VAR _d = ROUND ( ( _now - _prev ) * 100, 0 )
+			RETURN SWITCH ( TRUE (), ISBLANK ( _now ) || ISBLANK ( _prev ), "#6B7A92", _d < 0, "#E8607A", _d > 0, "#1FB394", "#6B7A92" )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: 158104b0-1529-52b3-bddd-da3d3a488b16
+
+	measure 'DD Slip Risk' =
+			VAR _week = [Selected Week]
+			RETURN CALCULATE ( MAX ( 'Fact - Deal Week'[slip_risk] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+		formatString: 0%
+		displayFolder: Deal detail
+		lineageTag: 433c30ef-a5da-59db-be88-a36cb4167a84
+
+	measure 'DD Slip Note' =
+			VAR _week = [Selected Week]
+			VAR _now = CALCULATE ( MAX ( 'Fact - Deal Week'[slip_risk] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			VAR _prev = CALCULATE ( MAX ( 'Fact - Deal Week'[slip_risk] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week - 7 )
+			VAR _d = ROUND ( ( _now - _prev ) * 100, 0 )
+			RETURN SWITCH ( TRUE (), ISBLANK ( _now ), "Not open this week", ISBLANK ( _prev ), "First week scored",
+			    _d = 0, "No change vs last week",
+			    IF ( _d < 0, "▼ ", "▲ " ) & ABS ( _d ) & " pts vs last week" )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: c08dec8a-75d1-5832-9ba4-14d71b99238b
+
+	measure 'Color DD Slip Note' =
+			VAR _week = [Selected Week]
+			VAR _now = CALCULATE ( MAX ( 'Fact - Deal Week'[slip_risk] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			VAR _prev = CALCULATE ( MAX ( 'Fact - Deal Week'[slip_risk] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week - 7 )
+			VAR _d = ROUND ( ( _now - _prev ) * 100, 0 )
+			RETURN SWITCH ( TRUE (), ISBLANK ( _now ) || ISBLANK ( _prev ), "#6B7A92", _d > 0, "#E8607A", _d < 0, "#1FB394", "#6B7A92" )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: efff965d-2e65-5475-ade1-f0991786e730
+
+	measure 'DD At Risk' =
+			VAR _week = [Selected Week]
+			RETURN CALCULATE ( MAX ( 'Fact - Deal Week'[amount_at_risk] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+		formatString: \$#,0
+		displayFolder: Deal detail
+		lineageTag: 3ffeb2b1-d36b-51af-9ed9-3000555d3068
+
+	measure 'DD At Risk Note' =
+			VAR _week = [Selected Week]
+			VAR _amt = CALCULATE ( MAX ( 'Fact - Deal Week'[amount] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			VAR _sid = CALCULATE ( MAX ( 'Fact - Deal Week'[stage_id] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			VAR _stage = LOOKUPVALUE ( 'Dimension - Stage'[stage], 'Dimension - Stage'[stage_id], _sid )
+			RETURN IF ( ISBLANK ( _amt ), "Not open this week", "of " & FORMAT ( _amt / 1000, "$#,0" ) & "K · " & _stage )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: ee94a86d-d577-5451-8292-cc3f3b5a2ec5
+
+	measure 'DD Close Date' =
+			VAR _week = [Selected Week]
+			VAR _cd = CALCULATE ( MAX ( 'Fact - Deal Week'[close_date] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			RETURN IF ( ISBLANK ( _cd ), "–", FORMAT ( _cd, "mmm d" ) )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: dc8e2de0-9e82-53eb-8d2d-33bcba1d7343
+
+	measure 'DD Close Note' =
+			VAR _week = [Selected Week]
+			VAR _cd = CALCULATE ( MAX ( 'Fact - Deal Week'[close_date] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			VAR _push = CALCULATE ( MAX ( 'Fact - Deal Week'[close_date_pushes] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			VAR _days = INT ( _cd - _week )
+			RETURN IF ( ISBLANK ( _cd ), "Not open this week",
+			    IF ( _days >= 0, _days & IF ( _days = 1, " day away", " days away" ), -_days & " days overdue" ) & " · "
+			        & SWITCH ( _push, 0, "never pushed", 1, "pushed once", "pushed " & _push & " times" ) )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: 65feb83a-3da9-531d-8fc7-d0995f6d5ab1
+
+	measure 'Color DD Close Note' =
+			VAR _week = [Selected Week]
+			VAR _cd = CALCULATE ( MAX ( 'Fact - Deal Week'[close_date] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			VAR _push = CALCULATE ( MAX ( 'Fact - Deal Week'[close_date_pushes] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			RETURN IF ( NOT ISBLANK ( _cd ) && ( _cd < _week || _push >= 2 ), "#E8607A", "#6B7A92" )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: 0538d92b-b36e-58ca-881a-9feea1632a77
+
+	measure 'DD Days Quiet' =
+			VAR _week = [Selected Week]
+			RETURN CALCULATE ( MAX ( 'Fact - Deal Week'[days_since_activity] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+		formatString: 0
+		displayFolder: Deal detail
+		lineageTag: bdbf05dd-8ba8-58f5-90a2-515786c9176a
+
+	measure 'DD Quiet Note' =
+			VAR _week = [Selected Week]
+			VAR _last = CALCULATE ( MAX ( 'Fact - Activities'[activity_date] ), 'Fact - Activities'[activity_date] <= _week )
+			VAR _type = CALCULATE ( MAX ( 'Fact - Activities'[activity_type] ), 'Fact - Activities'[activity_date] = _last )
+			RETURN IF ( ISBLANK ( _last ), "No activity logged yet", "Last: " & _type & " on " & FORMAT ( _last, "mmm d" ) )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: a042afa7-81c0-5332-a0a7-ea33771f7d02
+
+	measure 'Color DD Quiet Note' =
+			VAR _week = [Selected Week]
+			VAR _q = CALCULATE ( MAX ( 'Fact - Deal Week'[days_since_activity] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			RETURN IF ( _q >= 14, "#E8607A", "#6B7A92" )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: d2c59bcc-cec3-5868-87cd-1ea01e0fd6e7
+
+	measure 'DD Win Line' =
+			VAR _week = [Selected Week]
+			RETURN IF ( MAX ( 'Fact - Deal Week'[snapshot_week] ) <= _week, AVERAGE ( 'Fact - Deal Week'[p_won_this_quarter] ) )
+		formatString: 0%
+		displayFolder: Deal detail
+		lineageTag: b1b30a4c-a60e-5b11-a95c-b9ea342b3c0c
+
+	measure 'DD Slip Line' =
+			VAR _week = [Selected Week]
+			RETURN IF ( MAX ( 'Fact - Deal Week'[snapshot_week] ) <= _week, AVERAGE ( 'Fact - Deal Week'[slip_risk] ) )
+		formatString: 0%
+		displayFolder: Deal detail
+		lineageTag: 6a8c9d5d-5db8-5ac1-b2f8-1ad7da071552
+
+	measure 'DD Stage Tooltip' =
+			VAR _week = [Selected Week]
+			VAR _sid = IF ( MAX ( 'Fact - Deal Week'[snapshot_week] ) <= _week, MAX ( 'Fact - Deal Week'[stage_id] ) )
+			RETURN LOOKUPVALUE ( 'Dimension - Stage'[stage], 'Dimension - Stage'[stage_id], _sid )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: 57df929c-8467-543f-94d2-e5f872360e1b
+
+	measure 'DD Stage Entered' =
+			VAR _week = [Selected Week]
+			-- date the deal entered its stage as of the selected week (x-axis reference line)
+			VAR _days = CALCULATE ( MAX ( 'Fact - Deal Week'[days_in_stage] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			RETURN IF ( NOT ISBLANK ( _days ), _week - INT ( _days ) )
+		formatString: mmm d
+		displayFolder: Deal detail
+		lineageTag: 352422ac-d743-59a0-9ca9-913e7a40953c
+
+	measure 'DD History Start' =
+			VAR _week = [Selected Week]
+			RETURN CALCULATE ( MIN ( 'Fact - Deal Week'[snapshot_week] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ) )
+		formatString: mmm d
+		displayFolder: Deal detail
+		lineageTag: 29613c1c-a425-5dc4-8787-b12cd823dbe3
+
+	measure 'DD Factor Impact' =
+			VAR _week = [Selected Week]
+			RETURN CALCULATE ( SUM ( 'Fact - Deal Factors'[impact] ), 'Fact - Deal Factors'[snapshot_week] = _week )
+		formatString: 0.00
+		displayFolder: Deal detail
+		lineageTag: f69a9bfc-f95c-503f-8196-e1bd4f179b8d
+
+	measure 'DD Factor Strength' =
+			VAR _week = [Selected Week]
+			RETURN ABS ( [DD Factor Impact] )
+		formatString: 0.00
+		displayFolder: Deal detail
+		lineageTag: b2d90e4f-db5a-5aa0-af3b-8a2eeb4ac4cc
+
+	measure 'DD Factor Direction' =
+			VAR _week = [Selected Week]
+			VAR _v = [DD Factor Impact]
+			RETURN IF ( NOT ISBLANK ( _v ), IF ( _v >= 0, "Raises the win chance", "Lowers the win chance" ) )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: f4a6cac6-940d-5813-8bf1-4b0165709c29
+
+	measure 'Color DD Factor' =
+			VAR _week = [Selected Week]
+			VAR _v = [DD Factor Impact]
+			RETURN IF ( _v >= 0, "#1FB394", "#E8607A" )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: 1399f305-cd7b-593d-b658-094c5ec321f8
+
+	measure 'DD Flag Mark' =
+			VAR _week = [Selected Week]
+			VAR _open = NOT ISBLANK ( CALCULATE ( MAX ( 'Fact - Deal Week'[amount] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) )
+			RETURN IF ( _open && HASONEVALUE ( 'Dimension - Hygiene Flag'[flag_order] ), IF ( SWITCH ( SELECTEDVALUE ( 'Dimension - Hygiene Flag'[flag_order] ), 1, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_no_recent_activity], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 2, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_close_date_passed], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 3, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_pushed_2plus], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 4, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_stuck_in_stage], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 5, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_no_next_step], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ) ), "● On", "○ Off" ) )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: db3dcedc-b3f3-52b1-8bfe-6b3351705558
+
+	measure 'DD Flag Detail' =
+			VAR _week = [Selected Week]
+			VAR _open = NOT ISBLANK ( CALCULATE ( MAX ( 'Fact - Deal Week'[amount] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) )
+			VAR _sid = CALCULATE ( MAX ( 'Fact - Deal Week'[stage_id] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			VAR _stage = LOOKUPVALUE ( 'Dimension - Stage'[stage], 'Dimension - Stage'[stage_id], _sid )
+			VAR _q = CALCULATE ( MAX ( 'Fact - Deal Week'[days_since_activity] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			VAR _cd = CALCULATE ( MAX ( 'Fact - Deal Week'[close_date] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			VAR _push = CALCULATE ( MAX ( 'Fact - Deal Week'[close_date_pushes] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			VAR _dis = CALCULATE ( MAX ( 'Fact - Deal Week'[days_in_stage] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
+			VAR _ns = ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[has_next_step], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 )
+			RETURN IF ( _open && HASONEVALUE ( 'Dimension - Hygiene Flag'[flag_order] ),
+			    SWITCH ( SELECTEDVALUE ( 'Dimension - Hygiene Flag'[flag_order] ),
+			        1, _q & " days since last touch",
+			        2, "Close date " & FORMAT ( _cd, "mmm d" ),
+			        3, SWITCH ( _push, 0, "Never pushed", 1, "Pushed once", "Pushed " & _push & " times" ),
+			        4, INT ( _dis ) & " days in " & _stage,
+			        5, IF ( _ns, "Next step set", "No next step" ) ) )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: ae945d60-8a7a-58a1-a161-ca9ca50801ee
+
+	measure 'Color DD Flag' =
+			VAR _week = [Selected Week]
+			RETURN IF ( HASONEVALUE ( 'Dimension - Hygiene Flag'[flag_order] ) && SWITCH ( SELECTEDVALUE ( 'Dimension - Hygiene Flag'[flag_order] ), 1, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_no_recent_activity], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 2, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_close_date_passed], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 3, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_pushed_2plus], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 4, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_stuck_in_stage], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 5, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_no_next_step], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ) ), "#E8607A", "#6B7A92" )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: 9189b5d8-dec1-571d-967a-066adfbbc76f
+
+	measure 'DD Activity Subject' =
+			VAR _week = [Selected Week]
+			-- the 5 most recent activities on or before the selected week
+			VAR _t = MAX ( 'Fact - Activities'[occurred_at] )
+			RETURN
+			    IF ( NOT ISBLANK ( _t ) && MAX ( 'Fact - Activities'[activity_date] ) <= _week,
+			        VAR _recent = TOPN ( 5, CALCULATETABLE ( VALUES ( 'Fact - Activities'[occurred_at] ), REMOVEFILTERS ( 'Fact - Activities'[activity_date], 'Fact - Activities'[activity_type], 'Fact - Activities'[subject], 'Fact - Activities'[occurred_at], 'Fact - Activities'[activity_id] ), 'Fact - Activities'[activity_date] <= _week ), 'Fact - Activities'[occurred_at], DESC )
+			        VAR _cut = MINX ( _recent, 'Fact - Activities'[occurred_at] )
+			        RETURN IF ( _t >= _cut, COALESCE ( MAX ( 'Fact - Activities'[subject] ), "–" ) ) )
+		formatString: General
+		displayFolder: Deal detail
+		lineageTag: caee5108-51b7-54b7-a432-b3a25591a88d
+
+	measure 'Review Trend Point' =
+			-- one point of the native sparkline (axis = 'Fact - Deal Week'[snapshot_week]): this deal's win chance in that week,
+			-- only for the last 6 weeks up to the selected week and within the selected quarter (before the quarter began,
+			-- "chance to win this quarter" referred to a different quarter); later weeks stay blank, so no hindsight
+			VAR _week = [Selected Week]
+			VAR _qstart = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ),
+			    'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _from = MAX ( _week - 35, _qstart )
+			VAR _w = CALCULATE ( MAX ( 'Fact - Deal Week'[snapshot_week] ), REMOVEFILTERS ( 'Dimension - Stage' ) )  -- the deal may have been in an earlier stage then
+			-- only for deals on the review list (Review Amount pins the selected week and the row's stage); without this gate every
+			-- deal x stage pairing with any history would add an empty row to the table
+			VAR _listed = NOT ISBLANK ( [Review Amount] )
+			RETURN IF ( _listed && _w >= _from && _w <= _week, CALCULATE ( MAX ( 'Fact - Deal Week'[p_won_this_quarter] ), REMOVEFILTERS ( 'Dimension - Stage' ) ) )
+		formatString: 0%
+		displayFolder: Deal risk
+		lineageTag: 79f56de4-199c-53d1-ac78-16b9c5fc14f1
+
+	measure 'Risk Not Expected' =
+			-- the part of the dated amount the model does not expect to close; stacked after Model expects, the bar's length is the dated total
+			VAR _rest = [Open Pipeline This Quarter] - [Risk Model Expects]
+			RETURN IF ( NOT ISBLANK ( [Open Pipeline This Quarter] ), MAX ( _rest, 0 ) )
+		formatString: \$#,0
+		displayFolder: Deal risk
+		lineageTag: e76d12c9-8492-5103-a554-f6a81f186ae9
+
+	measure 'Risk Flag Count' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _flag = SELECTEDVALUE ( 'Dimension - Hygiene Flag'[flag_order] )  -- one bar per flag
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( 'Fact - Deal Week' ),
+			        'Fact - Deal Week'[snapshot_week] = _week,
+			        'Fact - Deal Week'[closes_this_quarter] = TRUE (),
+			        KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Team'[team] ), _team = "All" || 'Dimension - Team'[team] = _team ) ),
+			        FILTER ( 'Fact - Deal Week', SWITCH ( _flag, 1, 'Fact - Deal Week'[flag_no_recent_activity], 2, 'Fact - Deal Week'[flag_close_date_passed], 3, 'Fact - Deal Week'[flag_pushed_2plus], 4, 'Fact - Deal Week'[flag_stuck_in_stage], 5, 'Fact - Deal Week'[flag_no_next_step], FALSE () ) )
+			    )
+		formatString: #,0
+		displayFolder: Deal risk
+		lineageTag: 3271cad0-8d58-51d9-98f1-08e09c4cd745
 
 	measure 'Conv Reached per 100' =
 			VAR _week = [Selected Week]
@@ -1557,148 +1944,6 @@ table _Measures
 		displayFolder: Conversion
 		lineageTag: 557689aa-1666-59cf-b354-fbe4b0524497
 
-	measure 'Acc Model Error' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _wq = [Selected Week of Quarter]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			RETURN CALCULATE ( AVERAGE ( 'Fact - Forecast Accuracy'[abs_pct_error] ), 'Fact - Forecast Accuracy'[method] = "Model", 'Fact - Forecast Accuracy'[week_of_quarter] = _wq, KEEPFILTERS ( FILTER ( ALL ( 'Fact - Forecast Accuracy'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Forecast Accuracy'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Forecast Accuracy'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week ) ), 'Fact - Forecast Accuracy'[team] = _team )
-		formatString: 0.0%
-		displayFolder: Accuracy
-		lineageTag: 8ea38633-9662-563b-9b07-3e0328fde2d4
-
-	measure 'Acc Model Error Note' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _wq = [Selected Week of Quarter]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _t = FILTER ( ADDCOLUMNS (
-			        ALL ( 'Fact - Forecast Accuracy'[method] ),
-			        "@v", CALCULATE ( CALCULATE ( AVERAGE ( 'Fact - Forecast Accuracy'[abs_pct_error] ), 'Fact - Forecast Accuracy'[week_of_quarter] = _wq ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Forecast Accuracy'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Forecast Accuracy'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Forecast Accuracy'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week ) ), 'Fact - Forecast Accuracy'[team] = _team )
-			    ), NOT ISBLANK ( [@v] ) )
-			VAR _mine = MAXX ( FILTER ( _t, 'Fact - Forecast Accuracy'[method] = "Model" ), [@v] )
-			VAR _pos = COUNTROWS ( FILTER ( _t, [@v] < _mine ) ) + 1
-			VAR _n = COUNTROWS ( _t )
-			VAR _other = TOPN ( 1, FILTER ( _t, 'Fact - Forecast Accuracy'[method] <> "Model" ), [@v], ASC )
-			VAR _oname = MAXX ( _other, 'Fact - Forecast Accuracy'[method] )
-			VAR _oval = MAXX ( _other, [@v] )
-			RETURN IF ( ISBLANK ( _mine ), "No finished quarters yet",
-			    "At W" & _wq & " · " & IF ( _pos = 1, "best", IF ( _pos = 2, "2nd best", IF ( _pos = 3, "3rd", "last" ) ) ) & " of " & _n
-			        & " · " & IF ( _pos = 1, "next: ", "" ) & LOWER ( _oname ) & " " & FORMAT ( _oval, "0.0%" ) )
-		formatString: General
-		displayFolder: Accuracy
-		lineageTag: ada67c97-e85f-5d43-b292-77d29b9589f0
-
-	measure 'Acc Within 10' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _wq = [Selected Week of Quarter]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			RETURN CALCULATE ( AVERAGEX ( 'Fact - Forecast Accuracy', IF ( 'Fact - Forecast Accuracy'[within_10], 1, 0 ) ), 'Fact - Forecast Accuracy'[method] = "Model", KEEPFILTERS ( FILTER ( ALL ( 'Fact - Forecast Accuracy'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Forecast Accuracy'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Forecast Accuracy'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week ) ), 'Fact - Forecast Accuracy'[team] = _team )
-		formatString: 0%
-		displayFolder: Accuracy
-		lineageTag: c1eb1898-f238-5e42-9931-84cefc04af2d
-
-	measure 'Acc Within 10 Note' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _wq = [Selected Week of Quarter]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _t = FILTER ( ADDCOLUMNS (
-			        ALL ( 'Fact - Forecast Accuracy'[method] ),
-			        "@v", CALCULATE ( AVERAGEX ( 'Fact - Forecast Accuracy', IF ( 'Fact - Forecast Accuracy'[within_10], 1, 0 ) ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Forecast Accuracy'[quarter] ), EOMONTH ( DATE ( VALUE ( LEFT ( 'Fact - Forecast Accuracy'[quarter], 4 ) ), VALUE ( RIGHT ( 'Fact - Forecast Accuracy'[quarter], 1 ) ) * 3, 1 ), 0 ) < _week ) ), 'Fact - Forecast Accuracy'[team] = _team )
-			    ), NOT ISBLANK ( [@v] ) )
-			VAR _mine = MAXX ( FILTER ( _t, 'Fact - Forecast Accuracy'[method] = "Model" ), [@v] )
-			VAR _pos = COUNTROWS ( FILTER ( _t, [@v] > _mine ) ) + 1
-			VAR _n = COUNTROWS ( _t )
-			VAR _other = TOPN ( 1, FILTER ( _t, 'Fact - Forecast Accuracy'[method] <> "Model" ), [@v], DESC )
-			RETURN IF ( ISBLANK ( _mine ), "No finished quarters yet",
-			    IF ( _pos = 1, "Best", IF ( _pos = 2, "2nd best", IF ( _pos = 3, "3rd", "Last" ) ) ) & " of " & _n & " · "
-			        & IF ( _pos = 1, "next: ", "best: " ) & LOWER ( MAXX ( _other, 'Fact - Forecast Accuracy'[method] ) ) & " " & FORMAT ( MAXX ( _other, [@v] ), "0%" ) )
-		formatString: General
-		displayFolder: Accuracy
-		lineageTag: 3ce8cf6d-0212-51dc-84f5-258d7906c241
-
-	measure 'Acc Calibration Gap' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _wq = [Selected Week of Quarter]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _t = CALCULATETABLE ( 'Fact - Calibration', KEEPFILTERS ( FILTER ( ALL ( 'Fact - Calibration'[quarter_end] ), 'Fact - Calibration'[quarter_end] < _week ) ), 'Fact - Calibration'[avg_predicted] >= 0.5 )
-			VAR _n = SUMX ( _t, 'Fact - Calibration'[deals] )
-			RETURN IF ( _n > 0, DIVIDE ( SUMX ( _t, 'Fact - Calibration'[deals] * ( 'Fact - Calibration'[actual_rate] - 'Fact - Calibration'[avg_predicted] ) ), _n ) * 100 )
-		formatString: +0;-0;0
-		displayFolder: Accuracy
-		lineageTag: c5827d99-4a8a-5280-9b1c-544b04c490e0
-
-	measure 'Acc Calibration Note' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _wq = [Selected Week of Quarter]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _g = [Acc Calibration Gap]
-			RETURN SWITCH ( TRUE (), ISBLANK ( _g ), "No finished quarters yet",
-			    ROUND ( _g, 0 ) > 0, "Likely deals win more often than scored",
-			    ROUND ( _g, 0 ) < 0, "Likely deals win less often than scored",
-			    "Likely deals win as often as scored" )
-		formatString: General
-		displayFolder: Accuracy
-		lineageTag: 82323c90-48dd-5c1c-a36a-a41e288b2338
-
-	measure 'Acc Retrain Due' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _wq = [Selected Week of Quarter]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _hw = CALCULATE ( MAX ( 'Fact - Model Health'[snapshot_week] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] <= _week )
-			RETURN IF ( ISBLANK ( _hw ), "–", IF ( ( CALCULATE ( MAXX ( 'Fact - Model Health', IF ( 'Fact - Model Health'[retrain_due], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw ) = 1 ), "Yes", "No" ) )
-		formatString: General
-		displayFolder: Accuracy
-		lineageTag: ddf4bbab-6adb-5662-b161-df831b14d3de
-
-	measure 'Acc Retrain Note' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _wq = [Selected Week of Quarter]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _hw = CALCULATE ( MAX ( 'Fact - Model Health'[snapshot_week] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] <= _week )
-			VAR _due = ( CALCULATE ( MAXX ( 'Fact - Model Health', IF ( 'Fact - Model Health'[retrain_due], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw ) = 1 )
-			VAR _left = 4 - CALCULATE ( MAX ( 'Fact - Model Health'[weeks_since_training] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw )
-			RETURN SWITCH ( TRUE (), ISBLANK ( _hw ), "No health check yet",
-			    _due, "Reason: " & CALCULATE ( MAX ( 'Fact - Model Health'[retrain_reason] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw ),
-			    _left <= 1, "Next scheduled retrain in 1 week",
-			    "Next scheduled retrain in " & _left & " weeks" )
-		formatString: General
-		displayFolder: Accuracy
-		lineageTag: c0ffd772-fc64-58d4-85ca-db59f15f8d19
-
-	measure 'Acc Model In Use' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _wq = [Selected Week of Quarter]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _hw = CALCULATE ( MAX ( 'Fact - Model Health'[snapshot_week] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] <= _week )
-			RETURN IF ( ISBLANK ( _hw ), "–", "v" & CALCULATE ( MAX ( 'Fact - Model Health'[production_version] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw ) )
-		formatString: General
-		displayFolder: Accuracy
-		lineageTag: 2fe49476-cc5a-5878-809e-623027d04636
-
-	measure 'Acc Model Note' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _wq = [Selected Week of Quarter]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _hw = CALCULATE ( MAX ( 'Fact - Model Health'[snapshot_week] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] <= _week )
-			VAR _v = CALCULATE ( MAX ( 'Fact - Model Health'[production_version] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw )
-			VAR _type = CALCULATE ( MAX ( 'Fact - Model Versions'[model_type] ), REMOVEFILTERS ( 'Fact - Model Versions' ), 'Fact - Model Versions'[version] = _v )
-			VAR _age = CALCULATE ( MAX ( 'Fact - Model Health'[weeks_since_training] ), REMOVEFILTERS ( 'Fact - Model Health' ), 'Fact - Model Health'[snapshot_week] = _hw )
-			RETURN IF ( ISBLANK ( _hw ), "No health check yet",
-			    SWITCH ( _type, "lightgbm", "LightGBM", "logistic", "Logistic regression", _type ) & " · "
-			        & IF ( _age = 0, "trained this week", _age & IF ( _age = 1, " week old", " weeks old" ) ) )
-		formatString: General
-		displayFolder: Accuracy
-		lineageTag: 5faf7ce6-3839-5062-956f-ba18ef36800c
-
 	measure 'Acc Err Model' =
 			VAR _week = [Selected Week]
 			VAR _team = [Selected Team]
@@ -1937,194 +2182,6 @@ table _Measures
 		displayFolder: Deal detail
 		lineageTag: 59fc17d2-3e14-51d9-bccf-87c708ffa8d2
 
-	measure 'DD Win Chance' =
-			VAR _week = [Selected Week]
-			RETURN CALCULATE ( MAX ( 'Fact - Deal Week'[p_won_this_quarter] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-		formatString: 0%
-		displayFolder: Deal detail
-		lineageTag: c64d5c95-3b76-5077-9016-3e3202e5747b
-
-	measure 'DD Win Note' =
-			VAR _week = [Selected Week]
-			VAR _now = CALCULATE ( MAX ( 'Fact - Deal Week'[p_won_this_quarter] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			VAR _prev = CALCULATE ( MAX ( 'Fact - Deal Week'[p_won_this_quarter] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week - 7 )
-			VAR _d = ROUND ( ( _now - _prev ) * 100, 0 )
-			RETURN SWITCH ( TRUE (), ISBLANK ( _now ), "Not open this week", ISBLANK ( _prev ), "First week scored",
-			    _d = 0, "No change vs last week",
-			    IF ( _d < 0, "▼ ", "▲ " ) & ABS ( _d ) & " pts vs last week" )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: 23bb25bf-dbb9-5122-b2a0-f60b047dda25
-
-	measure 'Color DD Win Note' =
-			VAR _week = [Selected Week]
-			VAR _now = CALCULATE ( MAX ( 'Fact - Deal Week'[p_won_this_quarter] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			VAR _prev = CALCULATE ( MAX ( 'Fact - Deal Week'[p_won_this_quarter] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week - 7 )
-			VAR _d = ROUND ( ( _now - _prev ) * 100, 0 )
-			RETURN SWITCH ( TRUE (), ISBLANK ( _now ) || ISBLANK ( _prev ), "#6B7A92", _d < 0, "#E8607A", _d > 0, "#1FB394", "#6B7A92" )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: 158104b0-1529-52b3-bddd-da3d3a488b16
-
-	measure 'DD Slip Risk' =
-			VAR _week = [Selected Week]
-			RETURN CALCULATE ( MAX ( 'Fact - Deal Week'[slip_risk] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-		formatString: 0%
-		displayFolder: Deal detail
-		lineageTag: 433c30ef-a5da-59db-be88-a36cb4167a84
-
-	measure 'DD Slip Note' =
-			VAR _week = [Selected Week]
-			VAR _now = CALCULATE ( MAX ( 'Fact - Deal Week'[slip_risk] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			VAR _prev = CALCULATE ( MAX ( 'Fact - Deal Week'[slip_risk] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week - 7 )
-			VAR _d = ROUND ( ( _now - _prev ) * 100, 0 )
-			RETURN SWITCH ( TRUE (), ISBLANK ( _now ), "Not open this week", ISBLANK ( _prev ), "First week scored",
-			    _d = 0, "No change vs last week",
-			    IF ( _d < 0, "▼ ", "▲ " ) & ABS ( _d ) & " pts vs last week" )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: c08dec8a-75d1-5832-9ba4-14d71b99238b
-
-	measure 'Color DD Slip Note' =
-			VAR _week = [Selected Week]
-			VAR _now = CALCULATE ( MAX ( 'Fact - Deal Week'[slip_risk] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			VAR _prev = CALCULATE ( MAX ( 'Fact - Deal Week'[slip_risk] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week - 7 )
-			VAR _d = ROUND ( ( _now - _prev ) * 100, 0 )
-			RETURN SWITCH ( TRUE (), ISBLANK ( _now ) || ISBLANK ( _prev ), "#6B7A92", _d > 0, "#E8607A", _d < 0, "#1FB394", "#6B7A92" )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: efff965d-2e65-5475-ade1-f0991786e730
-
-	measure 'DD At Risk' =
-			VAR _week = [Selected Week]
-			RETURN CALCULATE ( MAX ( 'Fact - Deal Week'[amount_at_risk] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-		formatString: \$#,0
-		displayFolder: Deal detail
-		lineageTag: 3ffeb2b1-d36b-51af-9ed9-3000555d3068
-
-	measure 'DD At Risk Note' =
-			VAR _week = [Selected Week]
-			VAR _amt = CALCULATE ( MAX ( 'Fact - Deal Week'[amount] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			VAR _sid = CALCULATE ( MAX ( 'Fact - Deal Week'[stage_id] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			VAR _stage = LOOKUPVALUE ( 'Dimension - Stage'[stage], 'Dimension - Stage'[stage_id], _sid )
-			RETURN IF ( ISBLANK ( _amt ), "Not open this week", "of " & FORMAT ( _amt / 1000, "$#,0" ) & "K · " & _stage )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: ee94a86d-d577-5451-8292-cc3f3b5a2ec5
-
-	measure 'DD Close Date' =
-			VAR _week = [Selected Week]
-			VAR _cd = CALCULATE ( MAX ( 'Fact - Deal Week'[close_date] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			RETURN IF ( ISBLANK ( _cd ), "–", FORMAT ( _cd, "mmm d" ) )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: dc8e2de0-9e82-53eb-8d2d-33bcba1d7343
-
-	measure 'DD Close Note' =
-			VAR _week = [Selected Week]
-			VAR _cd = CALCULATE ( MAX ( 'Fact - Deal Week'[close_date] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			VAR _push = CALCULATE ( MAX ( 'Fact - Deal Week'[close_date_pushes] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			VAR _days = INT ( _cd - _week )
-			RETURN IF ( ISBLANK ( _cd ), "Not open this week",
-			    IF ( _days >= 0, _days & IF ( _days = 1, " day away", " days away" ), -_days & " days overdue" ) & " · "
-			        & SWITCH ( _push, 0, "never pushed", 1, "pushed once", "pushed " & _push & " times" ) )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: 65feb83a-3da9-531d-8fc7-d0995f6d5ab1
-
-	measure 'Color DD Close Note' =
-			VAR _week = [Selected Week]
-			VAR _cd = CALCULATE ( MAX ( 'Fact - Deal Week'[close_date] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			VAR _push = CALCULATE ( MAX ( 'Fact - Deal Week'[close_date_pushes] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			RETURN IF ( NOT ISBLANK ( _cd ) && ( _cd < _week || _push >= 2 ), "#E8607A", "#6B7A92" )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: 0538d92b-b36e-58ca-881a-9feea1632a77
-
-	measure 'DD Days Quiet' =
-			VAR _week = [Selected Week]
-			RETURN CALCULATE ( MAX ( 'Fact - Deal Week'[days_since_activity] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-		formatString: 0
-		displayFolder: Deal detail
-		lineageTag: bdbf05dd-8ba8-58f5-90a2-515786c9176a
-
-	measure 'DD Quiet Note' =
-			VAR _week = [Selected Week]
-			VAR _last = CALCULATE ( MAX ( 'Fact - Activities'[activity_date] ), 'Fact - Activities'[activity_date] <= _week )
-			VAR _type = CALCULATE ( MAX ( 'Fact - Activities'[activity_type] ), 'Fact - Activities'[activity_date] = _last )
-			RETURN IF ( ISBLANK ( _last ), "No activity logged yet", "Last: " & _type & " on " & FORMAT ( _last, "mmm d" ) )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: a042afa7-81c0-5332-a0a7-ea33771f7d02
-
-	measure 'Color DD Quiet Note' =
-			VAR _week = [Selected Week]
-			VAR _q = CALCULATE ( MAX ( 'Fact - Deal Week'[days_since_activity] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			RETURN IF ( _q >= 14, "#E8607A", "#6B7A92" )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: d2c59bcc-cec3-5868-87cd-1ea01e0fd6e7
-
-	measure 'DD Win Line' =
-			VAR _week = [Selected Week]
-			RETURN IF ( MAX ( 'Fact - Deal Week'[snapshot_week] ) <= _week, AVERAGE ( 'Fact - Deal Week'[p_won_this_quarter] ) )
-		formatString: 0%
-		displayFolder: Deal detail
-		lineageTag: b1b30a4c-a60e-5b11-a95c-b9ea342b3c0c
-
-	measure 'DD Slip Line' =
-			VAR _week = [Selected Week]
-			RETURN IF ( MAX ( 'Fact - Deal Week'[snapshot_week] ) <= _week, AVERAGE ( 'Fact - Deal Week'[slip_risk] ) )
-		formatString: 0%
-		displayFolder: Deal detail
-		lineageTag: 6a8c9d5d-5db8-5ac1-b2f8-1ad7da071552
-
-	measure 'DD Stage Tooltip' =
-			VAR _week = [Selected Week]
-			VAR _sid = IF ( MAX ( 'Fact - Deal Week'[snapshot_week] ) <= _week, MAX ( 'Fact - Deal Week'[stage_id] ) )
-			RETURN LOOKUPVALUE ( 'Dimension - Stage'[stage], 'Dimension - Stage'[stage_id], _sid )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: 57df929c-8467-543f-94d2-e5f872360e1b
-
-	measure 'DD Stage Entered' =
-			VAR _week = [Selected Week]
-			-- date the deal entered its stage as of the selected week (x-axis reference line)
-			VAR _days = CALCULATE ( MAX ( 'Fact - Deal Week'[days_in_stage] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			RETURN IF ( NOT ISBLANK ( _days ), _week - INT ( _days ) )
-		formatString: mmm d
-		displayFolder: Deal detail
-		lineageTag: 352422ac-d743-59a0-9ca9-913e7a40953c
-
-	measure 'DD History Start' =
-			VAR _week = [Selected Week]
-			RETURN CALCULATE ( MIN ( 'Fact - Deal Week'[snapshot_week] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ) )
-		formatString: mmm d
-		displayFolder: Deal detail
-		lineageTag: 29613c1c-a425-5dc4-8787-b12cd823dbe3
-
-	measure 'DD Factor Impact' =
-			VAR _week = [Selected Week]
-			RETURN CALCULATE ( SUM ( 'Fact - Deal Factors'[impact] ), 'Fact - Deal Factors'[snapshot_week] = _week )
-		formatString: 0.00
-		displayFolder: Deal detail
-		lineageTag: f69a9bfc-f95c-503f-8196-e1bd4f179b8d
-
-	measure 'DD Factor Strength' =
-			VAR _week = [Selected Week]
-			RETURN ABS ( [DD Factor Impact] )
-		formatString: 0.00
-		displayFolder: Deal detail
-		lineageTag: b2d90e4f-db5a-5aa0-af3b-8a2eeb4ac4cc
-
-	measure 'DD Factor Direction' =
-			VAR _week = [Selected Week]
-			VAR _v = [DD Factor Impact]
-			RETURN IF ( NOT ISBLANK ( _v ), IF ( _v >= 0, "Raises the win chance", "Lowers the win chance" ) )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: f4a6cac6-940d-5813-8bf1-4b0165709c29
-
 	measure 'DD Factor Share' =
 			VAR _week = [Selected Week]
 			-- the factor's signed share of the combined push of this week's top 3 factors (the raw effect is in log-odds):
@@ -2152,63 +2209,6 @@ table _Measures
 		displayFolder: Deal detail
 		lineageTag: 6aaee176-2888-5f37-a074-93feab7a880b
 
-	measure 'Color DD Factor' =
-			VAR _week = [Selected Week]
-			VAR _v = [DD Factor Impact]
-			RETURN IF ( _v >= 0, "#1FB394", "#E8607A" )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: 1399f305-cd7b-593d-b658-094c5ec321f8
-
-	measure 'DD Flag Mark' =
-			VAR _week = [Selected Week]
-			VAR _open = NOT ISBLANK ( CALCULATE ( MAX ( 'Fact - Deal Week'[amount] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) )
-			RETURN IF ( _open && HASONEVALUE ( 'Dimension - Hygiene Flag'[flag_order] ), IF ( SWITCH ( SELECTEDVALUE ( 'Dimension - Hygiene Flag'[flag_order] ), 1, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_no_recent_activity], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 2, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_close_date_passed], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 3, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_pushed_2plus], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 4, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_stuck_in_stage], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 5, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_no_next_step], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ) ), "● On", "○ Off" ) )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: db3dcedc-b3f3-52b1-8bfe-6b3351705558
-
-	measure 'DD Flag Detail' =
-			VAR _week = [Selected Week]
-			VAR _open = NOT ISBLANK ( CALCULATE ( MAX ( 'Fact - Deal Week'[amount] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) )
-			VAR _sid = CALCULATE ( MAX ( 'Fact - Deal Week'[stage_id] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			VAR _stage = LOOKUPVALUE ( 'Dimension - Stage'[stage], 'Dimension - Stage'[stage_id], _sid )
-			VAR _q = CALCULATE ( MAX ( 'Fact - Deal Week'[days_since_activity] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			VAR _cd = CALCULATE ( MAX ( 'Fact - Deal Week'[close_date] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			VAR _push = CALCULATE ( MAX ( 'Fact - Deal Week'[close_date_pushes] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			VAR _dis = CALCULATE ( MAX ( 'Fact - Deal Week'[days_in_stage] ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week )
-			VAR _ns = ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[has_next_step], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 )
-			RETURN IF ( _open && HASONEVALUE ( 'Dimension - Hygiene Flag'[flag_order] ),
-			    SWITCH ( SELECTEDVALUE ( 'Dimension - Hygiene Flag'[flag_order] ),
-			        1, _q & " days since last touch",
-			        2, "Close date " & FORMAT ( _cd, "mmm d" ),
-			        3, SWITCH ( _push, 0, "Never pushed", 1, "Pushed once", "Pushed " & _push & " times" ),
-			        4, INT ( _dis ) & " days in " & _stage,
-			        5, IF ( _ns, "Next step set", "No next step" ) ) )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: ae945d60-8a7a-58a1-a161-ca9ca50801ee
-
-	measure 'Color DD Flag' =
-			VAR _week = [Selected Week]
-			RETURN IF ( HASONEVALUE ( 'Dimension - Hygiene Flag'[flag_order] ) && SWITCH ( SELECTEDVALUE ( 'Dimension - Hygiene Flag'[flag_order] ), 1, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_no_recent_activity], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 2, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_close_date_passed], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 3, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_pushed_2plus], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 4, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_stuck_in_stage], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ), 5, ( CALCULATE ( MAXX ( 'Fact - Deal Week', IF ( 'Fact - Deal Week'[flag_no_next_step], 1, 0 ) ), REMOVEFILTERS ( 'Fact - Deal Week'[snapshot_week] ), 'Fact - Deal Week'[snapshot_week] = _week ) = 1 ) ), "#E8607A", "#6B7A92" )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: 9189b5d8-dec1-571d-967a-066adfbbc76f
-
-	measure 'DD Activity Subject' =
-			VAR _week = [Selected Week]
-			-- the 5 most recent activities on or before the selected week
-			VAR _t = MAX ( 'Fact - Activities'[occurred_at] )
-			RETURN
-			    IF ( NOT ISBLANK ( _t ) && MAX ( 'Fact - Activities'[activity_date] ) <= _week,
-			        VAR _recent = TOPN ( 5, CALCULATETABLE ( VALUES ( 'Fact - Activities'[occurred_at] ), REMOVEFILTERS ( 'Fact - Activities'[activity_date], 'Fact - Activities'[activity_type], 'Fact - Activities'[subject], 'Fact - Activities'[occurred_at], 'Fact - Activities'[activity_id] ), 'Fact - Activities'[activity_date] <= _week ), 'Fact - Activities'[occurred_at], DESC )
-			        VAR _cut = MINX ( _recent, 'Fact - Activities'[occurred_at] )
-			        RETURN IF ( _t >= _cut, COALESCE ( MAX ( 'Fact - Activities'[subject] ), "–" ) ) )
-		formatString: General
-		displayFolder: Deal detail
-		lineageTag: caee5108-51b7-54b7-a432-b3a25591a88d
-
 	column Column1
 		dataType: string
 		isHidden
@@ -2225,3 +2225,4 @@ table _Measures
 				    Source
 
 	annotation PBI_ResultType = Table
+

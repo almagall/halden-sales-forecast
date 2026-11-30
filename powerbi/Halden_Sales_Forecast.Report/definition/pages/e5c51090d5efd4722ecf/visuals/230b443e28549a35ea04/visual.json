@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "230b443e28549a35ea04",
   "position": {
     "x": 790,
@@ -162,7 +162,7 @@
                           [
                             {
                               "Literal": {
-                                "Value": "'Nov 23, 2026'"
+                                "Value": "'Nov 30, 2026'"
                               }
                             }
                           ]

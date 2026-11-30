@@ -373,7 +373,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'The model\u2019s 3 biggest factors this week'"
+                  "Value": "'The model’s 3 biggest factors this week'"
                 }
               }
             },

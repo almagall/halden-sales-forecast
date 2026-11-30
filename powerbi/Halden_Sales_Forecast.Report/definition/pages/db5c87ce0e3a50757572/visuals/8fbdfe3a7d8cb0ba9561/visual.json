@@ -134,8 +134,8 @@
                 }
               },
               "queryRef": "_Measures.Review Change",
-              "nativeQueryRef": "\u0394 wk",
-              "displayName": "\u0394 wk"
+              "nativeQueryRef": "Δ wk",
+              "displayName": "Δ wk"
             },
             {
               "field": {
@@ -1125,7 +1125,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Win chance: the model''s chance this deal closes this quarter (the line shows the last 6 weeks). \u0394 wk: change since last week. Slip risk: if the deal is won, the chance it lands in a later quarter instead of this one. Top reason: the input pulling the chance down the most.'"
+                  "Value": "'Win chance: the model''s chance this deal closes this quarter (the line shows the last 6 weeks). Δ wk: change since last week. Slip risk: if the deal is won, the chance it lands in a later quarter instead of this one. Top reason: the input pulling the chance down the most.'"
                 }
               }
             },

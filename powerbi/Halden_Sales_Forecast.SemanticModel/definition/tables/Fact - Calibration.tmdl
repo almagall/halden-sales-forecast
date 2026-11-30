@@ -42,19 +42,18 @@ table 'Fact - Calibration'
 		summarizeBy: sum
 		sourceColumn: actual_rate
 
-	column band_order =
-			MIN ( 'Fact - Calibration'[bucket], 7 )
-		dataType: int64
-		isHidden
-		lineageTag: ede0a99a-0ee1-5605-9f11-ad8b2144d1f3
-		summarizeBy: none
-
 	column band =
 			IF ( 'Fact - Calibration'[bucket] >= 7, "70%+",
 			    FORMAT ( 'Fact - Calibration'[bucket] * 10, "0" ) & "–" & FORMAT ( 'Fact - Calibration'[bucket] * 10 + 10, "0" ) & "%" )
 		dataType: string
-		sortByColumn: band_order
 		lineageTag: 11ccc390-cd51-5204-9abf-566d3d5ac38c
+		summarizeBy: none
+		sortByColumn: band_order
+
+	column band_order = MIN ( 'Fact - Calibration'[bucket], 7 )
+		dataType: int64
+		isHidden
+		lineageTag: ede0a99a-0ee1-5605-9f11-ad8b2144d1f3
 		summarizeBy: none
 
 	partition 'Fact - Calibration' = m
