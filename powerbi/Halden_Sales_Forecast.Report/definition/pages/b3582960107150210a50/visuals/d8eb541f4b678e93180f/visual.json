@@ -2,7 +2,7 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "d8eb541f4b678e93180f",
   "position": {
-    "x": 1417.0,
+    "x": 1417,
     "y": 180,
     "z": 1000,
     "width": 397,
@@ -107,7 +107,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'RANGE P10\u2013P90'"
+                  "Value": "'RANGE P10–P90'"
                 }
               }
             },

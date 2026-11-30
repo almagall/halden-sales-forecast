@@ -111,15 +111,10 @@ def risk_bg():
 
 def conversion_bg():
     body = frame("funnel", "Conversion", "Where are deals leaking?", "Conversion", [(680, 270), (964, 116)])
-    body += kpi_strip([("trophy", "Win rate (QTD)"), ("clock", "Median cycle (won)"), ("tag", "Avg won deal (QTD)"),
-                       ("plus", "New pipeline (QTD)"), ("x", "Deals lost (QTD)")])
-    body += panel(86, 356, 600, 642, "Stage conversion", "How many of every 100 qualified deals reach each stage, quarter to date",
-                  '<div class="a pt" style="left:36px;top:400px">Sales cycle</div>'
-                  '<div class="a ps" style="left:36px;top:430px">Days from created to won, won deals in the last 4 quarters</div>')
-    body += panel(718, 356, 532, 642, "Why deals are lost", "Lost deals by reason and the stage they reached, quarter to date")
-    body += panel(1282, 356, 552, 642, "Lead sources", "Where new deals come from, and how each converts",
-                  '<div class="a pt" style="left:36px;top:386px">Win rate by segment</div>'
-                  '<div class="a ps" style="left:36px;top:414px">Closed deals this quarter so far vs the same point, last 4 quarters</div>')
+    body += kpi_strip()  # KPI labels are the cards' own titles; panel titles are on the visuals
+    body += panel(86, 356, 600, 642)
+    body += panel(718, 356, 532, 642)
+    body += panel(1282, 356, 552, 642)
     return body
 
 

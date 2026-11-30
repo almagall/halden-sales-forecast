@@ -121,7 +121,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'MODEL EXPECTS TO CLOSE THIS QUARTER'"
+                  "Value": "'EXPECTED TO CLOSE (MODEL)'"
                 }
               }
             },
@@ -364,7 +364,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'What the model expects those scheduled deals to bring in: each deal''s amount \u00d7 its chance of closing this quarter, summed.'"
+                  "Value": "'What the model expects those scheduled deals to bring in: each deal''s amount × its chance of closing this quarter, summed.'"
                 }
               }
             },

@@ -877,28 +877,9 @@ table _Measures
 			VAR _s3 = EDATE ( _qs, -9 )
 			VAR _s4 = EDATE ( _qs, -12 )
 			RETURN MEDIANX ( CALCULATETABLE ( 'Dimension - Deal', 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () ), 'Dimension - Deal'[cycle_days] )
-		formatString: 0" days"
+		formatString: 0
 		displayFolder: Conversion
 		lineageTag: d3660445-ed92-56fb-841e-c6ed65a0e556
-
-	measure 'Median Cycle Value SVG' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _days = INT ( _week - _qs )
-			VAR _s1 = EDATE ( _qs, -3 )
-			VAR _s2 = EDATE ( _qs, -6 )
-			VAR _s3 = EDATE ( _qs, -9 )
-			VAR _s4 = EDATE ( _qs, -12 )
-			-- same look as the KPI cards (Segoe UI Semibold 28pt = 37.3px), drawn as an image so the y in "days" isn't clipped
-			VAR _v = [Conv Median Cycle QTD]
-			RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 309 70'>"
-			    & "<text x='154.5' y='48' text-anchor='middle' font-family='Segoe UI' font-size='37.3' font-weight='600' fill='rgb(21,35,59)'>"
-			    & IF ( ISBLANK ( _v ), "–", FORMAT ( _v, "0" ) & " days" ) & "</text></svg>"
-		formatString: General
-		displayFolder: Conversion
-		lineageTag: d9ac7cee-f5ef-5f27-96ff-21fe04730cff
-		dataCategory: ImageUrl
 
 	measure 'Conv Median Cycle Usual' =
 			VAR _week = [Selected Week]
@@ -1100,430 +1081,6 @@ table _Measures
 		formatString: General
 		displayFolder: Conversion
 		lineageTag: 5207e557-8c20-5df6-8331-925b1b4f131d
-
-	measure 'Stage Funnel SVG' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _days = INT ( _week - _qs )
-			VAR _s1 = EDATE ( _qs, -3 )
-			VAR _s2 = EDATE ( _qs, -6 )
-			VAR _s3 = EDATE ( _qs, -9 )
-			VAR _s4 = EDATE ( _qs, -12 )
-			-- open stages from 'Dimension - Stage' in order, then Won. Bar = of every 100 qualified deals, how many reach the stage
-			-- (product of this quarter's step pass rates); the faint ghost behind a bar is the previous stage, so the gap is what was lost.
-			-- Only the step rate turns red for a leak; bars and ghosts stay neutral.
-			VAR _rows =
-			    ADDCOLUMNS (
-			        FILTER ( ALL ( 'Dimension - Stage'[stage], 'Dimension - Stage'[stage_order], 'Dimension - Stage'[is_closed] ), NOT 'Dimension - Stage'[is_closed] ),
-			        "@now", CALCULATE ( AVERAGEX ( 'Fact - Stage Exits', IF ( 'Fact - Stage Exits'[advanced], 1, 0 ) ), 'Fact - Stage Exits'[exit_date] >= _qs, 'Fact - Stage Exits'[exit_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Fact - Stage Exits'[team] ), _team = "All" || 'Fact - Stage Exits'[team] = _team ) ) ),
-			        "@base", CALCULATE ( AVERAGEX ( 'Fact - Stage Exits', IF ( 'Fact - Stage Exits'[advanced], 1, 0 ) ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Stage Exits'[exit_date] ), ( 'Fact - Stage Exits'[exit_date] >= _s1 && 'Fact - Stage Exits'[exit_date] <= _s1 + _days ) || ( 'Fact - Stage Exits'[exit_date] >= _s2 && 'Fact - Stage Exits'[exit_date] <= _s2 + _days ) || ( 'Fact - Stage Exits'[exit_date] >= _s3 && 'Fact - Stage Exits'[exit_date] <= _s3 + _days ) || ( 'Fact - Stage Exits'[exit_date] >= _s4 && 'Fact - Stage Exits'[exit_date] <= _s4 + _days ) ) ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Stage Exits'[team] ), _team = "All" || 'Fact - Stage Exits'[team] = _team ) ) )
-			    )
-			VAR _n = COUNTROWS ( _rows )
-			VAR _W = 300
-			VAR _bh = 26
-			VAR _gap = 22
-			VAR _wonAlive = PRODUCTX ( _rows, [@now] )
-			VAR _stageRows =
-			    CONCATENATEX (
-			        _rows,
-			        VAR _o = 'Dimension - Stage'[stage_order]
-			        VAR _i = COUNTROWS ( FILTER ( _rows, 'Dimension - Stage'[stage_order] < _o ) )
-			        VAR _y = 20 + _i * ( _bh + _gap )
-			        VAR _alive = IF ( _i = 0, 1, PRODUCTX ( FILTER ( _rows, 'Dimension - Stage'[stage_order] < _o ), [@now] ) )
-			        VAR _prevO = MAXX ( FILTER ( _rows, 'Dimension - Stage'[stage_order] < _o ), 'Dimension - Stage'[stage_order] )
-			        VAR _prevAlive = IF ( _i <= 1, 1, PRODUCTX ( FILTER ( _rows, 'Dimension - Stage'[stage_order] < _prevO ), [@now] ) )
-			        VAR _rate = MAXX ( FILTER ( _rows, 'Dimension - Stage'[stage_order] = _prevO ), [@now] )
-			        VAR _base = MAXX ( FILTER ( _rows, 'Dimension - Stage'[stage_order] = _prevO ), [@base] )
-			        VAR _bad = _i > 0 && ( _rate - _base ) <= -0.05
-			        VAR _col = "rgb(47,127,234)"
-			        RETURN
-			            "<text x='0' y='" & ( _y + 18 ) & "' font-family='Segoe UI' font-size='14' fill='rgb(21,35,59)'>" & 'Dimension - Stage'[stage] & "</text>"
-			                & IF ( _i > 0, "<rect x='100' y='" & _y & "' width='" & FORMAT ( _W * _prevAlive, "0.0" ) & "' height='" & _bh
-			                    & "' rx='8' fill='rgb(227,236,248)'/>" )  -- neutral ghost: the red step rate already calls out a leak
-			                & "<rect x='100' y='" & _y & "' width='" & FORMAT ( _W * _alive, "0.0" ) & "' height='" & _bh & "' rx='8' fill='" & _col & "'/>"
-			                & "<text x='" & FORMAT ( 100 + _W * _alive - 10, "0.0" ) & "' y='" & ( _y + 18 )
-			                & "' text-anchor='end' font-family='Segoe UI' font-size='13' font-weight='600' fill='white'>" & FORMAT ( _alive * 100, "0" ) & "</text>"
-			                & IF ( _i > 0,
-			                    "<text x='478' y='" & ( _y + 18 ) & "' text-anchor='end' font-family='Segoe UI' font-size='15' font-weight='600' fill='"
-			                        & IF ( _bad, "rgb(232,96,122)", "rgb(21,35,59)" ) & "'>" & FORMAT ( _rate, "0%" ) & "</text>"
-			                        & "<text x='528' y='" & ( _y + 18 ) & "' text-anchor='end' font-family='Segoe UI' font-size='12.5' fill='"
-			                        & IF ( _bad, "rgb(232,96,122)", "rgb(107,122,146)" ) & "'>" & IF ( ISBLANK ( _base ), "", FORMAT ( ( _rate - _base ) * 100, "+0;-0;0" ) & " pts" ) & "</text>" ),
-			        "",
-			        'Dimension - Stage'[stage_order], ASC
-			    )
-			VAR _lastO = MAXX ( _rows, 'Dimension - Stage'[stage_order] )
-			VAR _lastAlive = PRODUCTX ( FILTER ( _rows, 'Dimension - Stage'[stage_order] < _lastO ), [@now] )
-			VAR _lastRate = MAXX ( FILTER ( _rows, 'Dimension - Stage'[stage_order] = _lastO ), [@now] )
-			VAR _lastBase = MAXX ( FILTER ( _rows, 'Dimension - Stage'[stage_order] = _lastO ), [@base] )
-			VAR _wBad = ( _lastRate - _lastBase ) <= -0.05
-			VAR _wy = 20 + _n * ( _bh + _gap )
-			VAR _won =
-			    "<text x='0' y='" & ( _wy + 18 ) & "' font-family='Segoe UI' font-size='14' fill='rgb(21,35,59)'>Won</text>"
-			        & "<rect x='100' y='" & _wy & "' width='" & FORMAT ( _W * _lastAlive, "0.0" ) & "' height='" & _bh & "' rx='8' fill='rgb(227,236,248)'/>"
-			        & "<rect x='100' y='" & _wy & "' width='" & FORMAT ( _W * _wonAlive, "0.0" ) & "' height='" & _bh & "' rx='8' fill='rgb(31,179,148)'/>"
-			        & "<text x='" & FORMAT ( 100 + _W * _wonAlive - 10, "0.0" ) & "' y='" & ( _wy + 18 )
-			        & "' text-anchor='end' font-family='Segoe UI' font-size='13' font-weight='600' fill='white'>" & FORMAT ( _wonAlive * 100, "0" ) & "</text>"
-			        & "<text x='478' y='" & ( _wy + 18 ) & "' text-anchor='end' font-family='Segoe UI' font-size='15' font-weight='600' fill='"
-			        & IF ( _wBad, "rgb(232,96,122)", "rgb(21,35,59)" ) & "'>" & FORMAT ( _lastRate, "0%" ) & "</text>"
-			        & "<text x='528' y='" & ( _wy + 18 ) & "' text-anchor='end' font-family='Segoe UI' font-size='12.5' fill='"
-			        & IF ( _wBad, "rgb(232,96,122)", "rgb(107,122,146)" ) & "'>" & IF ( ISBLANK ( _lastBase ), "", FORMAT ( ( _lastRate - _lastBase ) * 100, "+0;-0;0" ) & " pts" ) & "</text>"
-			VAR _H = _wy + _bh + 34
-			RETURN
-			    IF (
-			        NOT ISBLANK ( _wonAlive ),
-			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 528 " & _H & "'>"
-			            & "<text x='528' y='8' text-anchor='end' font-family='Segoe UI' font-size='11' font-weight='600' letter-spacing='1' fill='rgb(107,122,146)'>MOVE ON</text>"
-			            & _stageRows & _won
-			            & "<text x='0' y='" & ( _H - 4 ) & "' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>"
-			            & "Faint = lost at that step · change vs the same point in the last 4 quarters · red when 5+ points below</text></svg>"
-			    )
-		formatString: General
-		displayFolder: Conversion
-		lineageTag: 85ff1d3c-b190-55fc-99bc-c29c983e207d
-		dataCategory: ImageUrl
-
-	measure 'Sales Cycle SVG' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _days = INT ( _week - _qs )
-			VAR _s1 = EDATE ( _qs, -3 )
-			VAR _s2 = EDATE ( _qs, -6 )
-			VAR _s3 = EDATE ( _qs, -9 )
-			VAR _s4 = EDATE ( _qs, -12 )
-			-- histogram per segment: won deals from the last 4 completed quarters in 10-day buckets (last bucket = 230 days and up),
-			-- median line + median days on the right; legend top right. This quarter vs usual lives in the Median cycle KPI, not here.
-			VAR _segs =
-			    ADDCOLUMNS (
-			        FILTER ( ALL ( 'Dimension - Deal'[segment] ), NOT ISBLANK ( 'Dimension - Deal'[segment] ) ),
-			        "@n", CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () ),
-			        "@med", CALCULATE ( MEDIANX ( 'Dimension - Deal', 'Dimension - Deal'[cycle_days] ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () )
-			    )
-			VAR _ok = FILTER ( _segs, [@n] > 0 )
-			VAR _x0 = 104
-			VAR _w = 300
-			VAR _rowH = 50
-			VAR _hh = 34
-			VAR _body =
-			    CONCATENATEX (
-			        _ok,
-			        VAR _s = 'Dimension - Deal'[segment]
-			        VAR _m = [@med]
-			        VAR _i = COUNTROWS ( FILTER ( _ok, [@med] < _m || ( [@med] = _m && 'Dimension - Deal'[segment] < _s ) ) )
-			        VAR _y0 = 24 + _i * _rowH + _hh
-			        VAR _bins =
-			            ADDCOLUMNS (
-			                GENERATESERIES ( 0, 23 ),
-			                "@c",
-			                    VAR _lo = [Value] * 10
-			                    VAR _last = [Value] = 23
-			                    RETURN CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE (), 'Dimension - Deal'[segment] = _s,
-			                        'Dimension - Deal'[cycle_days] >= _lo, _last || 'Dimension - Deal'[cycle_days] < _lo + 10 ) + 0
-			            )
-			        VAR _mx = MAXX ( _bins, [@c] )
-			        VAR _bars =
-			            CONCATENATEX (
-			                FILTER ( _bins, [@c] > 0 ),
-			                VAR _h = _hh * DIVIDE ( [@c], _mx )
-			                RETURN "<rect x='" & FORMAT ( _x0 + _w * [Value] / 24 + 0.8, "0.0" ) & "' y='" & FORMAT ( _y0 - _h, "0.0" )
-			                    & "' width='" & FORMAT ( _w / 24 - 1.6, "0.0" ) & "' height='" & FORMAT ( _h, "0.0" ) & "' rx='2' fill='rgb(150,190,245)'/>",
-			                "", [Value], ASC
-			            )
-			        VAR _xm = _x0 + _w * MIN ( _m, 240 ) / 240
-			        RETURN
-			            "<text x='0' y='" & ( _y0 - 10 ) & "' font-family='Segoe UI' font-size='14' fill='rgb(21,35,59)'>" & _s & "</text>" & _bars
-			                & "<rect x='" & FORMAT ( _xm - 1.25, "0.0" ) & "' y='" & ( _y0 - _hh - 4 ) & "' width='2.5' height='" & ( _hh + 6 ) & "' fill='rgb(47,127,234)'/>"
-			                & "<text x='528' y='" & ( _y0 - 10 ) & "' text-anchor='end' font-family='Segoe UI' font-size='15' font-weight='600' fill='rgb(21,35,59)'>"
-			                & FORMAT ( _m, "0" ) & " days</text>",
-			        "", [@med], ASC
-			    )
-			VAR _n = COUNTROWS ( _ok )
-			VAR _ay = 24 + _n * _rowH
-			VAR _axis =
-			    CONCATENATEX (
-			        GENERATESERIES ( 0, 4 ),
-			        "<text x='" & ( _x0 + _w * [Value] / 4 ) & "' y='" & ( _ay + 6 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='11' fill='rgb(107,122,146)'>"
-			            & ( [Value] * 60 ) & IF ( [Value] = 4, "d+", "d" ) & "</text>",
-			        "", [Value], ASC
-			    )
-			RETURN
-			    IF ( _n > 0, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 528 " & ( _ay + 14 ) & "'>"
-			        & "<rect x='200' y='3' width='14' height='9' rx='2' fill='rgb(150,190,245)'/>"
-			        & "<text x='220' y='12' font-family='Segoe UI' font-size='11.5' fill='rgb(107,122,146)'>Won deals per 10-day bucket</text>"
-			        & "<rect x='404' y='1' width='2.5' height='13' fill='rgb(47,127,234)'/>"
-			        & "<text x='528' y='12' text-anchor='end' font-family='Segoe UI' font-size='11.5' fill='rgb(107,122,146)'>Median days to win</text>"
-			        & _body & _axis & "</svg>" )
-		formatString: General
-		displayFolder: Conversion
-		lineageTag: c6d0775b-0aa0-5bd2-921e-a1e2ae945ecc
-		dataCategory: ImageUrl
-
-	measure 'Lost Reasons SVG' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _days = INT ( _week - _qs )
-			VAR _s1 = EDATE ( _qs, -3 )
-			VAR _s2 = EDATE ( _qs, -6 )
-			VAR _s3 = EDATE ( _qs, -9 )
-			VAR _s4 = EDATE ( _qs, -12 )
-			-- heatmap: rows = loss reasons (largest total first), columns = stage reached (open stages in order); count in every cell,
-			-- darker = more; row, column and grand totals. Quarter to date, selected team.
-			VAR _reasons =
-			    ADDCOLUMNS (
-			        FILTER ( ALL ( 'Dimension - Deal'[lost_reason] ), NOT ISBLANK ( 'Dimension - Deal'[lost_reason] ) ),
-			        "@n", CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = FALSE () ) + 0
-			    )
-			VAR _ranked =
-			    ADDCOLUMNS ( _reasons, "@rank",
-			        VAR _v = [@n] VAR _r = 'Dimension - Deal'[lost_reason]
-			        RETURN COUNTROWS ( FILTER ( _reasons, [@n] > _v || ( [@n] = _v && 'Dimension - Deal'[lost_reason] < _r ) ) ) + 1 )
-			VAR _stages =
-			    ADDCOLUMNS (
-			        FILTER ( ALL ( 'Dimension - Stage'[stage], 'Dimension - Stage'[stage_order], 'Dimension - Stage'[is_closed] ), NOT 'Dimension - Stage'[is_closed] ),
-			        "@t", VAR _s = 'Dimension - Stage'[stage] RETURN CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = FALSE (), 'Dimension - Deal'[lost_at_stage] = _s ) + 0
-			    )
-			VAR _nc = COUNTROWS ( _stages )
-			VAR _lab = 168
-			VAR _cw = ( 464 - _lab - 50 - ( _nc - 1 ) * 4 ) / _nc
-			VAR _ch = 34
-			VAR _cells =
-			    GENERATE (
-			        SELECTCOLUMNS ( _ranked, "@reason", 'Dimension - Deal'[lost_reason], "@rank", [@rank], "@rt", [@n] ),
-			        SELECTCOLUMNS ( _stages, "@stage", 'Dimension - Stage'[stage], "@order", 'Dimension - Stage'[stage_order] )
-			    )
-			VAR _vals =
-			    ADDCOLUMNS ( _cells, "@v",
-			        VAR _r = [@reason] VAR _s = [@stage]
-			        RETURN CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = FALSE (), 'Dimension - Deal'[lost_reason] = _r, 'Dimension - Deal'[lost_at_stage] = _s ) + 0 )
-			VAR _mx = MAXX ( _vals, [@v] )
-			VAR _head =
-			    CONCATENATEX (
-			        _stages,
-			        VAR _o = 'Dimension - Stage'[stage_order]
-			        VAR _j = COUNTROWS ( FILTER ( _stages, 'Dimension - Stage'[stage_order] < _o ) )
-			        RETURN "<text x='" & FORMAT ( _lab + _j * ( _cw + 4 ) + _cw / 2, "0.0" ) & "' y='12' text-anchor='middle' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>"
-			            & 'Dimension - Stage'[stage] & "</text>",
-			        "", 'Dimension - Stage'[stage_order], ASC
-			    )
-			VAR _grid =
-			    CONCATENATEX (
-			        _vals,
-			        VAR _j = COUNTROWS ( FILTER ( _stages, 'Dimension - Stage'[stage_order] < [@order] ) )
-			        VAR _y = 24 + ( [@rank] - 1 ) * ( _ch + 4 )
-			        VAR _x = _lab + _j * ( _cw + 4 )
-			        VAR _t = IF ( [@v] = 0, 0, 0.12 + 0.88 * DIVIDE ( [@v], _mx ) )
-			        VAR _fill = IF ( [@v] = 0, "rgb(246,248,252)",
-			            "rgb(" & ROUND ( 255 + ( 47 - 255 ) * _t, 0 ) & "," & ROUND ( 255 + ( 127 - 255 ) * _t, 0 ) & "," & ROUND ( 255 + ( 234 - 255 ) * _t, 0 ) & ")" )
-			        RETURN
-			            "<rect x='" & FORMAT ( _x, "0.0" ) & "' y='" & _y & "' width='" & FORMAT ( _cw, "0.0" ) & "' height='" & _ch & "' rx='7' fill='" & _fill & "'/>"
-			                & "<text x='" & FORMAT ( _x + _cw / 2, "0.0" ) & "' y='" & ( _y + 22 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='13.5' font-weight='600' fill='"
-			                & IF ( [@v] = 0, "rgb(107,122,146)", IF ( _t > 0.55, "white", "rgb(21,35,59)" ) ) & "'>" & IF ( [@v] = 0, "–", FORMAT ( [@v], "#,0" ) ) & "</text>",
-			        "", [@rank], ASC, [@order], ASC
-			    )
-			VAR _rowsLab =
-			    CONCATENATEX (
-			        _ranked,
-			        VAR _y = 24 + ( [@rank] - 1 ) * ( _ch + 4 )
-			        RETURN "<text x='0' y='" & ( _y + 22 ) & "' font-family='Segoe UI' font-size='13.5' fill='rgb(21,35,59)'>" & 'Dimension - Deal'[lost_reason] & "</text>"
-			            & "<text x='464' y='" & ( _y + 22 ) & "' text-anchor='end' font-family='Segoe UI' font-size='13.5' font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( [@n], "#,0" ) & "</text>",
-			        "", [@rank], ASC
-			    )
-			VAR _yt = 24 + COUNTROWS ( _ranked ) * ( _ch + 4 ) + 6
-			VAR _totals =
-			    CONCATENATEX (
-			        _stages,
-			        VAR _o = 'Dimension - Stage'[stage_order]
-			        VAR _j = COUNTROWS ( FILTER ( _stages, 'Dimension - Stage'[stage_order] < _o ) )
-			        RETURN "<text x='" & FORMAT ( _lab + _j * ( _cw + 4 ) + _cw / 2, "0.0" ) & "' y='" & ( _yt + 16 ) & "' text-anchor='middle' font-family='Segoe UI' font-size='13' font-weight='600' fill='rgb(21,35,59)'>"
-			            & FORMAT ( [@t], "#,0" ) & "</text>",
-			        "", 'Dimension - Stage'[stage_order], ASC
-			    )
-			VAR _grand = SUMX ( _ranked, [@n] )
-			RETURN
-			    IF (
-			        _grand > 0,
-			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 464 " & ( _yt + 24 ) & "'>"
-			            & _head & "<text x='464' y='12' text-anchor='end' font-family='Segoe UI' font-size='12' font-weight='600' fill='rgb(107,122,146)'>Total</text>"
-			            & _rowsLab & _grid
-			            & "<rect x='0' y='" & ( _yt - 4 ) & "' width='464' height='1' fill='rgb(226,233,243)'/>"
-			            & "<text x='0' y='" & ( _yt + 16 ) & "' font-family='Segoe UI' font-size='13' font-weight='600' fill='rgb(107,122,146)'>Total</text>" & _totals
-			            & "<text x='464' y='" & ( _yt + 16 ) & "' text-anchor='end' font-family='Segoe UI' font-size='13' font-weight='700' fill='rgb(21,35,59)'>"
-			            & FORMAT ( _grand, "#,0" ) & "</text></svg>"
-			    )
-		formatString: General
-		displayFolder: Conversion
-		lineageTag: 52f94eba-be02-5e39-9634-fe8b07232242
-		dataCategory: ImageUrl
-
-	measure 'Loss Callout SVG' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _days = INT ( _week - _qs )
-			VAR _s1 = EDATE ( _qs, -3 )
-			VAR _s2 = EDATE ( _qs, -6 )
-			VAR _s3 = EDATE ( _qs, -9 )
-			VAR _s4 = EDATE ( _qs, -12 )
-			VAR _r =
-			    ADDCOLUMNS (
-			        FILTER ( ALL ( 'Dimension - Deal'[lost_reason] ), NOT ISBLANK ( 'Dimension - Deal'[lost_reason] ) ),
-			        "@now", CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = FALSE () ),
-			        "@base", CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[closed_date] ), ( 'Dimension - Deal'[closed_date] >= _s1 && 'Dimension - Deal'[closed_date] <= _s1 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s2 && 'Dimension - Deal'[closed_date] <= _s2 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s3 && 'Dimension - Deal'[closed_date] <= _s3 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s4 && 'Dimension - Deal'[closed_date] <= _s4 + _days ) ) ), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = FALSE () )
-			    )
-			VAR _tn = SUMX ( _r, [@now] )
-			VAR _tb = SUMX ( _r, [@base] )
-			VAR _sh = ADDCOLUMNS ( _r, "@sn", DIVIDE ( [@now], _tn ) + 0, "@sb", DIVIDE ( [@base], _tb ) )
-			VAR _top = TOPN ( 1, _sh, [@sn], DESC, 'Dimension - Deal'[lost_reason], ASC )
-			VAR _rise = TOPN ( 1, FILTER ( _sh, NOT ISBLANK ( [@sb] ) ), [@sn] - [@sb], DESC, 'Dimension - Deal'[lost_reason], ASC )
-			VAR _topName = MAXX ( _top, 'Dimension - Deal'[lost_reason] )
-			VAR _topSn = MAXX ( _top, [@sn] )
-			VAR _riseName = MAXX ( _rise, 'Dimension - Deal'[lost_reason] )
-			VAR _riseSn = MAXX ( _rise, [@sn] )
-			VAR _lab = "font-family='Segoe UI' font-size='11.5' font-weight='600' letter-spacing='0.8' fill='rgb(107,122,146)'"
-			RETURN
-			    IF (
-			        _tn > 0,
-			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 464 200'>"
-			            & "<rect x='0' y='0' width='464' height='200' rx='16' fill='rgb(243,247,252)'/>"
-			            & "<text x='20' y='30' " & _lab & ">MOST COMMON LOSS REASON (QTD)</text>"
-			            & "<text x='20' y='58' font-family='Segoe UI' font-size='21' font-weight='600' fill='rgb(21,35,59)'>" & _topName & "</text>"
-			            & "<text x='20' y='80' font-family='Segoe UI' font-size='13' fill='rgb(107,122,146)'>" & FORMAT ( _topSn, "0%" ) & " of losses</text>"
-			            & "<text x='20' y='112' " & _lab & ">RISING FASTEST</text>"
-			            & "<text x='20' y='140' font-family='Segoe UI' font-size='21' font-weight='600' fill='rgb(21,35,59)'>" & COALESCE ( _riseName, "–" ) & "</text>"
-			            & "<text x='20' y='162' font-family='Segoe UI' font-size='13' fill='rgb(107,122,146)'>" & FORMAT ( _riseSn, "0%" ) & " of losses</text>"
-			            & "</svg>"
-			    )
-		formatString: General
-		displayFolder: Conversion
-		lineageTag: 095fd918-bed1-5c69-a36e-e0fc5200f641
-		dataCategory: ImageUrl
-
-	measure 'Lead Sources SVG' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _days = INT ( _week - _qs )
-			VAR _s1 = EDATE ( _qs, -3 )
-			VAR _s2 = EDATE ( _qs, -6 )
-			VAR _s3 = EDATE ( _qs, -9 )
-			VAR _s4 = EDATE ( _qs, -12 )
-			-- share of deals created in the 4 weeks up to the selected week; win rate and avg won deal from the last 4 completed quarters
-			VAR _src =
-			    ADDCOLUMNS (
-			        FILTER ( ALL ( 'Dimension - Deal'[lead_source] ), NOT ISBLANK ( 'Dimension - Deal'[lead_source] ) ),
-			        "@new", CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[created_date] > _week - 28, 'Dimension - Deal'[created_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ) ) + 0,
-			        "@wr", DIVIDE ( CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () ), CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ) ) ),
-			        "@avg", CALCULATE ( AVERAGE ( 'Dimension - Deal'[amount] ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () )
-			    )
-			VAR _tot = SUMX ( _src, [@new] )
-			VAR _all = DIVIDE ( CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () ), CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ) ) )
-			VAR _hdr = "font-family='Segoe UI' font-size='11' font-weight='600' letter-spacing='0.8' fill='rgb(107,122,146)'"
-			VAR _rows =
-			    CONCATENATEX (
-			        _src,
-			        VAR _v = [@new]
-			        VAR _s = 'Dimension - Deal'[lead_source]
-			        VAR _i = COUNTROWS ( FILTER ( _src, [@new] > _v || ( [@new] = _v && 'Dimension - Deal'[lead_source] < _s ) ) )
-			        VAR _y = 30 + _i * 48
-			        VAR _sh = DIVIDE ( _v, _tot )
-			        VAR _bw = 150 * _sh
-			        VAR _dots =
-			            "<rect x='141' y='" & ( _y + 18 ) & "' width='150' height='12' rx='6' fill='rgb(226,231,239)'/>"
-			                & IF ( _bw > 0, "<rect x='141' y='" & ( _y + 18 ) & "' width='" & FORMAT ( MAX ( _bw, 6 ), "0.0" ) & "' height='12' rx='6' fill='rgb(47,127,234)'/>" )
-			                & "<text x='299' y='" & ( _y + 29 ) & "' font-family='Segoe UI' font-size='13' font-weight='600' fill='rgb(21,35,59)'>" & FORMAT ( _sh, "0%" ) & "</text>"
-			        VAR _low = [@wr] < _all - 0.05
-			        RETURN
-			            "<text x='0' y='" & ( _y + 29 ) & "' font-family='Segoe UI' font-size='14' font-weight='600' fill='rgb(21,35,59)'>" & _s & "</text>" & _dots
-			                & "<text x='390' y='" & ( _y + 30 ) & "' text-anchor='end' font-family='Segoe UI' font-size='18' font-weight='600' fill='"
-			                & IF ( _low, "rgb(232,96,122)", "rgb(21,35,59)" ) & "'>" & IF ( ISBLANK ( [@wr] ), "–", FORMAT ( [@wr], "0%" ) ) & "</text>"
-			                & "<text x='480' y='" & ( _y + 29 ) & "' text-anchor='end' font-family='Segoe UI' font-size='14' fill='rgb(21,35,59)'>"
-			                & IF ( ISBLANK ( [@avg] ), "–", FORMAT ( [@avg] / 1000, "$#,0" ) & "K" ) & "</text>"
-			                & "<rect x='0' y='" & ( _y + 47 ) & "' width='480' height='1' fill='rgb(226,233,243)'/>",
-			        "", [@new], DESC
-			    )
-			RETURN
-			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 " & ( 30 + COUNTROWS ( _src ) * 48 ) & "'>"
-			        & "<text x='0' y='12' " & _hdr & ">SOURCE</text><text x='141' y='12' " & _hdr & ">NEW DEALS, LAST 4 WKS</text>"
-			        & "<text x='390' y='12' text-anchor='end' " & _hdr & ">WIN RATE</text><text x='480' y='12' text-anchor='end' " & _hdr & ">AVG WON</text>"
-			        & "<rect x='0' y='22' width='480' height='1' fill='rgb(226,233,243)'/>" & _rows & "</svg>"
-		formatString: General
-		displayFolder: Conversion
-		lineageTag: 303d2d12-0341-5fd8-a4bb-9a24603b675c
-		dataCategory: ImageUrl
-
-	measure 'Segment Win Rate SVG' =
-			VAR _week = [Selected Week]
-			VAR _team = [Selected Team]
-			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
-			VAR _days = INT ( _week - _qs )
-			VAR _s1 = EDATE ( _qs, -3 )
-			VAR _s2 = EDATE ( _qs, -6 )
-			VAR _s3 = EDATE ( _qs, -9 )
-			VAR _s4 = EDATE ( _qs, -12 )
-			-- win rate by segment, this quarter so far vs the same point in the last 4 quarters (dumbbell)
-			-- this-quarter dot is always blue (gray when under 30 closed deals = too few to judge); both dots are labelled;
-			-- the change on the right turns red when 5+ pts below usual
-			VAR _seg =
-			    ADDCOLUMNS (
-			        FILTER ( ALL ( 'Dimension - Deal'[segment] ), NOT ISBLANK ( 'Dimension - Deal'[segment] ) ),
-			        "@now", DIVIDE ( CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () ), CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ) ) ),
-			        "@n", CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ) ) + 0,
-			        "@usual", DIVIDE ( CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[closed_date] ), ( 'Dimension - Deal'[closed_date] >= _s1 && 'Dimension - Deal'[closed_date] <= _s1 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s2 && 'Dimension - Deal'[closed_date] <= _s2 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s3 && 'Dimension - Deal'[closed_date] <= _s3 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s4 && 'Dimension - Deal'[closed_date] <= _s4 + _days ) ) ), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () ), CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[closed_date] ), ( 'Dimension - Deal'[closed_date] >= _s1 && 'Dimension - Deal'[closed_date] <= _s1 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s2 && 'Dimension - Deal'[closed_date] <= _s2 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s3 && 'Dimension - Deal'[closed_date] <= _s3 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s4 && 'Dimension - Deal'[closed_date] <= _s4 + _days ) ) ), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ) ) )
-			    )
-			VAR _ok = FILTER ( _seg, NOT ISBLANK ( [@usual] ) || [@n] > 0 )
-			VAR _mx = MAX ( 0.1, ROUNDUP ( MAXX ( _ok, MAX ( [@now] + 0, [@usual] + 0 ) ) * 10, 0 ) / 10 )
-			VAR _x0 = 112
-			VAR _w = 250
-			VAR _grid =
-			    CONCATENATEX ( GENERATESERIES ( 0, ROUND ( _mx * 10, 0 ) ),
-			        "<line x1='" & FORMAT ( _x0 + _w * [Value] / 10 / _mx, "0.0" ) & "' x2='" & FORMAT ( _x0 + _w * [Value] / 10 / _mx, "0.0" )
-			            & "' y1='22' y2='" & ( 26 + COUNTROWS ( _ok ) * 42 ) & "' stroke='rgb(226,233,243)' stroke-dasharray='2 3'/>", "" )
-			VAR _rows =
-			    CONCATENATEX (
-			        _ok,
-			        VAR _s = 'Dimension - Deal'[segment]
-			        VAR _u = [@usual] + 0
-			        VAR _v = [@now] + 0
-			        VAR _n = [@n]
-			        VAR _i = COUNTROWS ( FILTER ( _ok, [@usual] + 0 > _u || ( [@usual] + 0 = _u && 'Dimension - Deal'[segment] < _s ) ) )
-			        VAR _y = 44 + _i * 42
-			        VAR _few = _n < 30
-			        VAR _d = ROUND ( ( _v - _u ) * 100, 0 )
-			        VAR _col = IF ( _few, "rgb(107,122,146)", "rgb(47,127,234)" )
-			        VAR _xu = _x0 + _w * _u / _mx
-			        VAR _xv = _x0 + _w * _v / _mx
-			        VAR _left = _v < _u
-			        RETURN
-			            "<text x='0' y='" & ( _y + 5 ) & "' font-family='Segoe UI' font-size='14' fill='rgb(21,35,59)'>" & _s & "</text>"
-			                & IF ( _n > 0,
-			                    "<line x1='" & FORMAT ( MIN ( _xu, _xv ), "0.0" ) & "' x2='" & FORMAT ( MAX ( _xu, _xv ), "0.0" ) & "' y1='" & _y & "' y2='" & _y & "' stroke='rgb(185,198,216)' stroke-width='3'/>"
-			                        & "<circle cx='" & FORMAT ( _xu, "0.0" ) & "' cy='" & _y & "' r='6.5' fill='rgb(185,198,216)'/>"
-			                        & "<circle cx='" & FORMAT ( _xv, "0.0" ) & "' cy='" & _y & "' r='6.5' fill='" & IF ( _few, "rgb(185,198,216)", "rgb(47,127,234)" ) & "'/>"
-			                        & "<text x='" & FORMAT ( IF ( _left, _xu + 12, _xu - 12 ), "0.0" ) & "' y='" & ( _y + 4.5 ) & "' text-anchor='" & IF ( _left, "start", "end" )
-			                        & "' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>" & FORMAT ( _u, "0%" ) & "</text>"
-			                        & "<text x='" & FORMAT ( IF ( _left, _xv - 12, _xv + 12 ), "0.0" ) & "' y='" & ( _y + 4.5 ) & "' text-anchor='" & IF ( _left, "end", "start" )
-			                        & "' font-family='Segoe UI' font-size='12.5' font-weight='600' fill='" & _col & "'>" & FORMAT ( _v, "0%" ) & "</text>",
-			                    "<circle cx='" & FORMAT ( _xu, "0.0" ) & "' cy='" & _y & "' r='6.5' fill='rgb(185,198,216)'/>"
-			                        & "<text x='" & FORMAT ( _xu + 12, "0.0" ) & "' y='" & ( _y + 4.5 ) & "' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>" & FORMAT ( _u, "0%" ) & "</text>" )
-			                & "<text x='480' y='" & ( _y + 1 ) & "' text-anchor='end' font-family='Segoe UI' font-size='14' font-weight='600' fill='"
-			                & IF ( _few, "rgb(107,122,146)", IF ( _d <= -5, "rgb(232,96,122)", "rgb(21,35,59)" ) ) & "'>"
-			                & IF ( _few, "few deals", FORMAT ( _d, "+0;-0;0" ) & " pts" ) & "</text>"
-			                & "<text x='480' y='" & ( _y + 17 ) & "' text-anchor='end' font-family='Segoe UI' font-size='11.5' fill='rgb(107,122,146)'>" & _n & " closed</text>",
-			        "", [@usual], DESC
-			    )
-			VAR _legend =
-			    "<circle cx='5' cy='6' r='5' fill='rgb(47,127,234)'/><text x='15' y='10' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>This quarter</text>"
-			        & "<circle cx='112' cy='6' r='5' fill='rgb(185,198,216)'/><text x='122' y='10' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>Usual at this point</text>"
-			        & "<text x='480' y='10' text-anchor='end' font-family='Segoe UI' font-size='12' fill='rgb(107,122,146)'>change in red when 5+ pts below</text>"
-			RETURN IF ( NOT ISEMPTY ( _ok ),
-			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 " & ( 30 + COUNTROWS ( _ok ) * 42 ) & "'>"
-			        & _legend & _grid & _rows & "</svg>" )
-		formatString: General
-		displayFolder: Conversion
-		lineageTag: a81d5200-dd99-580e-9f24-6b82cfa8c260
-		dataCategory: ImageUrl
 
 	measure 'Acc Model Error' =
 			VAR _week = [Selected Week]
@@ -2301,6 +1858,372 @@ table _Measures
 		formatString: #,0
 		displayFolder: Deal risk
 		lineageTag: 3271cad0-8d58-51d9-98f1-08e09c4cd745
+
+	measure 'Conv Reached per 100' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			VAR _o = SELECTEDVALUE ( 'Dimension - Stage'[stage_order] )
+			VAR _alive =
+			    PRODUCTX (
+			        FILTER ( ALL ( 'Dimension - Stage'[stage_order] ), 'Dimension - Stage'[stage_order] < _o ),
+			        VAR _k = 'Dimension - Stage'[stage_order]
+			        RETURN CALCULATE ( AVERAGEX ( 'Fact - Stage Exits', IF ( 'Fact - Stage Exits'[advanced], 1, 0 ) ), REMOVEFILTERS ( 'Dimension - Stage' ), 'Dimension - Stage'[stage_order] = _k, 'Fact - Stage Exits'[exit_date] >= _qs, 'Fact - Stage Exits'[exit_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Fact - Stage Exits'[team] ), _team = "All" || 'Fact - Stage Exits'[team] = _team ) ) )
+			    )
+			RETURN SWITCH ( TRUE (), ISBLANK ( _o ) || _o > 4, BLANK (), _o = 0, 100, _alive * 100 )
+		formatString: 0
+		displayFolder: Conversion
+		lineageTag: a1622f26-2c65-5082-9259-1a991d70f0eb
+
+	measure 'Conv Moved On' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			VAR _o = SELECTEDVALUE ( 'Dimension - Stage'[stage_order] )
+			RETURN IF ( _o >= 1 && _o <= 4, CALCULATE ( AVERAGEX ( 'Fact - Stage Exits', IF ( 'Fact - Stage Exits'[advanced], 1, 0 ) ), REMOVEFILTERS ( 'Dimension - Stage' ), 'Dimension - Stage'[stage_order] = _o - 1, 'Fact - Stage Exits'[exit_date] >= _qs, 'Fact - Stage Exits'[exit_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Fact - Stage Exits'[team] ), _team = "All" || 'Fact - Stage Exits'[team] = _team ) ) ) )
+		formatString: 0%
+		displayFolder: Conversion
+		lineageTag: 4ce0a40b-c6ad-521a-a116-676c11c77d88
+
+	measure 'Conv Moved On Usual' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			VAR _o = SELECTEDVALUE ( 'Dimension - Stage'[stage_order] )
+			RETURN IF ( _o >= 1 && _o <= 4, CALCULATE ( AVERAGEX ( 'Fact - Stage Exits', IF ( 'Fact - Stage Exits'[advanced], 1, 0 ) ), REMOVEFILTERS ( 'Dimension - Stage' ), 'Dimension - Stage'[stage_order] = _o - 1, KEEPFILTERS ( FILTER ( ALL ( 'Fact - Stage Exits'[exit_date] ), ( 'Fact - Stage Exits'[exit_date] >= _s1 && 'Fact - Stage Exits'[exit_date] <= _s1 + _days ) || ( 'Fact - Stage Exits'[exit_date] >= _s2 && 'Fact - Stage Exits'[exit_date] <= _s2 + _days ) || ( 'Fact - Stage Exits'[exit_date] >= _s3 && 'Fact - Stage Exits'[exit_date] <= _s3 + _days ) || ( 'Fact - Stage Exits'[exit_date] >= _s4 && 'Fact - Stage Exits'[exit_date] <= _s4 + _days ) ) ), KEEPFILTERS ( FILTER ( ALL ( 'Fact - Stage Exits'[team] ), _team = "All" || 'Fact - Stage Exits'[team] = _team ) ) ) )
+		formatString: 0%
+		displayFolder: Conversion
+		lineageTag: b861f6a1-6e7e-5dbe-a1f7-2ae81c665860
+
+	measure 'Conv Moved On Change' =
+			VAR _now = [Conv Moved On]
+			VAR _base = [Conv Moved On Usual]
+			RETURN IF ( NOT ISBLANK ( _now ) && NOT ISBLANK ( _base ), ROUND ( ( _now - _base ) * 100, 0 ) )
+		formatString: +0" pts";-0" pts";0" pts"
+		displayFolder: Conversion
+		lineageTag: 2884f5f4-21d6-540a-9fe7-bebdf296faf0
+
+	measure 'Color Conv Moved On Change' = IF ( [Conv Moved On Change] <= -5, "#E8607A", "rgb(107,122,146)" )
+		formatString: General
+		displayFolder: Conversion
+		lineageTag: d6a133e4-4d97-5421-91ab-76c4e78926e3
+
+	measure 'Conv Cycle Median' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			RETURN MEDIANX ( CALCULATETABLE ( 'Dimension - Deal', 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () ), 'Dimension - Deal'[cycle_days] )
+		formatString: 0" days"
+		displayFolder: Conversion
+		lineageTag: 5719ae1f-cbb9-5007-a25f-39403d334518
+
+	measure 'Conv Cycle Range' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			VAR _t = CALCULATETABLE ( 'Dimension - Deal', 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () )
+			RETURN IF ( NOT ISEMPTY ( _t ),
+			    FORMAT ( PERCENTILEX.INC ( _t, 'Dimension - Deal'[cycle_days], 0.25 ), "0" ) & "–" & FORMAT ( PERCENTILEX.INC ( _t, 'Dimension - Deal'[cycle_days], 0.75 ), "0" ) & " days" )
+		formatString: General
+		displayFolder: Conversion
+		lineageTag: 1c8af71f-09ce-5ac5-81e4-1913644fd440
+
+	measure 'Conv Cycle Won Deals' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			RETURN COUNTROWS ( CALCULATETABLE ( 'Dimension - Deal', 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Conversion
+		lineageTag: 877b03c3-89b9-50b3-8fe1-5faf8399f790
+
+	measure 'Conv Lost Count' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			VAR _stages = VALUES ( 'Dimension - Stage'[stage] )
+			VAR _n = CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = FALSE (), REMOVEFILTERS ( 'Dimension - Stage' ), 'Dimension - Deal'[lost_at_stage] IN _stages )
+			RETURN IF ( _n > 0, _n )
+		formatString: #,0
+		displayFolder: Conversion
+		lineageTag: 165d1803-4846-55f9-a49b-be414efe259a
+
+	measure 'Conv Lost Max Cell' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			RETURN
+			    MAXX (
+			        CROSSJOIN ( FILTER ( ALL ( 'Dimension - Deal'[lost_reason] ), NOT ISBLANK ( 'Dimension - Deal'[lost_reason] ) ),
+			                    FILTER ( ALL ( 'Dimension - Stage'[stage], 'Dimension - Stage'[is_closed] ), NOT 'Dimension - Stage'[is_closed] ) ),
+			        VAR _r = 'Dimension - Deal'[lost_reason]
+			        VAR _s = 'Dimension - Stage'[stage]
+			        RETURN CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = FALSE (), REMOVEFILTERS ( 'Dimension - Stage' ), 'Dimension - Deal'[lost_reason] = _r, 'Dimension - Deal'[lost_at_stage] = _s )
+			    )
+		formatString: #,0
+		displayFolder: Conversion
+		lineageTag: 0fae591c-346c-5d8c-a382-2c3011dc8b74
+
+	measure 'Color Conv Lost Cell' =
+			VAR _t = DIVIDE ( [Conv Lost Count], [Conv Lost Max Cell] )
+			RETURN IF ( ISINSCOPE ( 'Dimension - Deal'[lost_reason] ) && ISINSCOPE ( 'Dimension - Stage'[stage] ) && NOT ISBLANK ( _t ),
+			    SWITCH ( TRUE (), _t < 0.2, "#EEF3FB", _t < 0.4, "#D3E1F6", _t < 0.6, "#A9C6F0", _t < 0.8, "#7AA7EC", "#2F7FEA" ),
+			    "#FFFFFF" )
+		formatString: General
+		displayFolder: Conversion
+		lineageTag: 93c8b25f-c2f3-5d49-82ba-d655bc21f9da
+
+	measure 'Color Conv Lost Text' =
+			VAR _t = DIVIDE ( [Conv Lost Count], [Conv Lost Max Cell] )
+			RETURN IF ( ISINSCOPE ( 'Dimension - Deal'[lost_reason] ) && ISINSCOPE ( 'Dimension - Stage'[stage] ) && _t >= 0.8, "#FFFFFF", "rgb(21,35,59)" )
+		formatString: General
+		displayFolder: Conversion
+		lineageTag: 12ebb77a-9bdd-5a3f-ab1d-97f2bccbadad
+
+	measure 'Conv Top Loss Reason' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			VAR _r = ADDCOLUMNS (
+			        FILTER ( ALL ( 'Dimension - Deal'[lost_reason] ), NOT ISBLANK ( 'Dimension - Deal'[lost_reason] ) ),
+			        "@now", CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = FALSE () ),
+			        "@base", CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[closed_date] ), ( 'Dimension - Deal'[closed_date] >= _s1 && 'Dimension - Deal'[closed_date] <= _s1 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s2 && 'Dimension - Deal'[closed_date] <= _s2 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s3 && 'Dimension - Deal'[closed_date] <= _s3 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s4 && 'Dimension - Deal'[closed_date] <= _s4 + _days ) ) ), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = FALSE () )
+			    )
+			VAR _tn = SUMX ( _r, [@now] )
+			VAR _tb = SUMX ( _r, [@base] )
+			VAR _sh = ADDCOLUMNS ( _r, "@sn", DIVIDE ( [@now], _tn ) + 0, "@sb", DIVIDE ( [@base], _tb ) )
+			RETURN IF ( _tn > 0, MAXX ( TOPN ( 1, _sh, [@sn], DESC, 'Dimension - Deal'[lost_reason], ASC ), 'Dimension - Deal'[lost_reason] ), "No losses yet" )
+		formatString: General
+		displayFolder: Conversion
+		lineageTag: 571564d2-5716-5779-bf33-2faa549b5e14
+
+	measure 'Conv Top Loss Note' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			VAR _r = ADDCOLUMNS (
+			        FILTER ( ALL ( 'Dimension - Deal'[lost_reason] ), NOT ISBLANK ( 'Dimension - Deal'[lost_reason] ) ),
+			        "@now", CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = FALSE () ),
+			        "@base", CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[closed_date] ), ( 'Dimension - Deal'[closed_date] >= _s1 && 'Dimension - Deal'[closed_date] <= _s1 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s2 && 'Dimension - Deal'[closed_date] <= _s2 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s3 && 'Dimension - Deal'[closed_date] <= _s3 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s4 && 'Dimension - Deal'[closed_date] <= _s4 + _days ) ) ), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = FALSE () )
+			    )
+			VAR _tn = SUMX ( _r, [@now] )
+			VAR _tb = SUMX ( _r, [@base] )
+			VAR _sh = ADDCOLUMNS ( _r, "@sn", DIVIDE ( [@now], _tn ) + 0, "@sb", DIVIDE ( [@base], _tb ) )
+			RETURN IF ( _tn > 0, FORMAT ( MAXX ( TOPN ( 1, _sh, [@sn], DESC, 'Dimension - Deal'[lost_reason], ASC ), [@sn] ), "0%" ) & " of losses" )
+		formatString: General
+		displayFolder: Conversion
+		lineageTag: b6f0ce16-8f69-50e4-b4d8-55ff2f34bfc5
+
+	measure 'Conv Rising Loss Reason' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			VAR _r = ADDCOLUMNS (
+			        FILTER ( ALL ( 'Dimension - Deal'[lost_reason] ), NOT ISBLANK ( 'Dimension - Deal'[lost_reason] ) ),
+			        "@now", CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = FALSE () ),
+			        "@base", CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[closed_date] ), ( 'Dimension - Deal'[closed_date] >= _s1 && 'Dimension - Deal'[closed_date] <= _s1 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s2 && 'Dimension - Deal'[closed_date] <= _s2 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s3 && 'Dimension - Deal'[closed_date] <= _s3 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s4 && 'Dimension - Deal'[closed_date] <= _s4 + _days ) ) ), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = FALSE () )
+			    )
+			VAR _tn = SUMX ( _r, [@now] )
+			VAR _tb = SUMX ( _r, [@base] )
+			VAR _sh = ADDCOLUMNS ( _r, "@sn", DIVIDE ( [@now], _tn ) + 0, "@sb", DIVIDE ( [@base], _tb ) )
+			RETURN IF ( _tn > 0, COALESCE ( MAXX ( TOPN ( 1, FILTER ( _sh, NOT ISBLANK ( [@sb] ) ), [@sn] - [@sb], DESC, 'Dimension - Deal'[lost_reason], ASC ), 'Dimension - Deal'[lost_reason] ), "–" ), "No losses yet" )
+		formatString: General
+		displayFolder: Conversion
+		lineageTag: b9cf0855-db5e-5cbf-a321-92da847a549b
+
+	measure 'Conv Rising Loss Note' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			VAR _r = ADDCOLUMNS (
+			        FILTER ( ALL ( 'Dimension - Deal'[lost_reason] ), NOT ISBLANK ( 'Dimension - Deal'[lost_reason] ) ),
+			        "@now", CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = FALSE () ),
+			        "@base", CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[closed_date] ), ( 'Dimension - Deal'[closed_date] >= _s1 && 'Dimension - Deal'[closed_date] <= _s1 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s2 && 'Dimension - Deal'[closed_date] <= _s2 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s3 && 'Dimension - Deal'[closed_date] <= _s3 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s4 && 'Dimension - Deal'[closed_date] <= _s4 + _days ) ) ), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = FALSE () )
+			    )
+			VAR _tn = SUMX ( _r, [@now] )
+			VAR _tb = SUMX ( _r, [@base] )
+			VAR _sh = ADDCOLUMNS ( _r, "@sn", DIVIDE ( [@now], _tn ) + 0, "@sb", DIVIDE ( [@base], _tb ) )
+			VAR _x = TOPN ( 1, FILTER ( _sh, NOT ISBLANK ( [@sb] ) ), [@sn] - [@sb], DESC, 'Dimension - Deal'[lost_reason], ASC )
+			RETURN IF ( _tn > 0 && NOT ISEMPTY ( _x ),
+			    FORMAT ( MAXX ( _x, [@sn] ), "0%" ) & " of losses, usually " & FORMAT ( MAXX ( _x, [@sb] ), "0%" ) )
+		formatString: General
+		displayFolder: Conversion
+		lineageTag: 8a1ef84f-55da-5748-bc11-ee2ee152595c
+
+	measure 'Conv Source New Share' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			VAR _all = CALCULATE ( CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[created_date] > _week - 28, 'Dimension - Deal'[created_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ) ), REMOVEFILTERS ( 'Dimension - Deal'[lead_source] ) )
+			RETURN IF ( HASONEVALUE ( 'Dimension - Deal'[lead_source] ), DIVIDE ( CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[created_date] > _week - 28, 'Dimension - Deal'[created_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ) ) + 0, _all ) )
+		formatString: 0%
+		displayFolder: Conversion
+		lineageTag: 1d2e709f-0349-53d1-8123-2976318165a0
+
+	measure 'Conv Source Win Rate' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			RETURN IF ( HASONEVALUE ( 'Dimension - Deal'[lead_source] ), DIVIDE ( CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () ), CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ) ) ) )
+		formatString: 0%
+		displayFolder: Conversion
+		lineageTag: 45014a95-32d8-52e2-96ad-4e422247f099
+
+	measure 'Conv Source Avg Won' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			RETURN IF ( HASONEVALUE ( 'Dimension - Deal'[lead_source] ), CALCULATE ( AVERAGE ( 'Dimension - Deal'[amount] ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () ) / 1000 )
+		formatString: \$#,0"K"
+		displayFolder: Conversion
+		lineageTag: 01184b99-a0dd-5306-ac66-49bbd011dccb
+
+	measure 'Color Conv Source Win Rate' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			VAR _all = CALCULATE ( DIVIDE ( CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () ), CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _s4, 'Dimension - Deal'[closed_date] < _qs, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ) ) ), REMOVEFILTERS ( 'Dimension - Deal'[lead_source] ) )
+			RETURN IF ( [Conv Source Win Rate] < _all - 0.05, "#E8607A", "rgb(21,35,59)" )
+		formatString: General
+		displayFolder: Conversion
+		lineageTag: 8dd1927d-e715-5bec-839d-d9f3a1078f76
+
+	measure 'Conv Segment Win Rate' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			RETURN DIVIDE ( CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () ),
+			    CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ) ) )
+		formatString: 0%
+		displayFolder: Conversion
+		lineageTag: c145e500-c861-5447-805a-73e7f0806e8d
+
+	measure 'Conv Segment Win Rate Usual' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			RETURN DIVIDE ( CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[closed_date] ), ( 'Dimension - Deal'[closed_date] >= _s1 && 'Dimension - Deal'[closed_date] <= _s1 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s2 && 'Dimension - Deal'[closed_date] <= _s2 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s3 && 'Dimension - Deal'[closed_date] <= _s3 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s4 && 'Dimension - Deal'[closed_date] <= _s4 + _days ) ) ), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ), 'Dimension - Deal'[is_won] = TRUE () ),
+			    CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[closed_date] ), ( 'Dimension - Deal'[closed_date] >= _s1 && 'Dimension - Deal'[closed_date] <= _s1 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s2 && 'Dimension - Deal'[closed_date] <= _s2 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s3 && 'Dimension - Deal'[closed_date] <= _s3 + _days ) || ( 'Dimension - Deal'[closed_date] >= _s4 && 'Dimension - Deal'[closed_date] <= _s4 + _days ) ) ), KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ) ) )
+		formatString: 0%
+		displayFolder: Conversion
+		lineageTag: 41342548-a2f2-5467-9a24-f54b8a98d563
+
+	measure 'Conv Segment Closed' =
+			VAR _week = [Selected Week]
+			VAR _team = [Selected Team]
+			VAR _qs = CALCULATE ( MAX ( 'Dimension - Snapshot Week'[quarter_start] ), REMOVEFILTERS ( 'Dimension - Snapshot Week' ), 'Dimension - Snapshot Week'[snapshot_week] = _week )
+			VAR _days = INT ( _week - _qs )
+			VAR _s1 = EDATE ( _qs, -3 )
+			VAR _s2 = EDATE ( _qs, -6 )
+			VAR _s3 = EDATE ( _qs, -9 )
+			VAR _s4 = EDATE ( _qs, -12 )
+			RETURN CALCULATE ( COUNTROWS ( 'Dimension - Deal' ), 'Dimension - Deal'[is_closed] = TRUE (), 'Dimension - Deal'[closed_date] >= _qs, 'Dimension - Deal'[closed_date] <= _week, KEEPFILTERS ( FILTER ( ALL ( 'Dimension - Deal'[team] ), _team = "All" || 'Dimension - Deal'[team] = _team ) ) ) + 0
+		formatString: #,0
+		displayFolder: Conversion
+		lineageTag: ea7f2b68-f6d3-5233-b0c1-ef68a1894c61
+
+	measure 'Conv Segment Change' =
+			VAR _now = [Conv Segment Win Rate]
+			VAR _base = [Conv Segment Win Rate Usual]
+			RETURN IF ( NOT ISBLANK ( _now ) && NOT ISBLANK ( _base ), ROUND ( ( _now - _base ) * 100, 0 ) )
+		formatString: +0" pts";-0" pts";0" pts"
+		displayFolder: Conversion
+		lineageTag: bacc171e-0751-538d-a07b-7c5d1450461c
+
+	measure 'Color Conv Segment' = IF ( [Conv Segment Closed] < 30, "#B9C6D8", "#2F7FEA" )
+		formatString: General
+		displayFolder: Conversion
+		lineageTag: 557689aa-1666-59cf-b354-fbe4b0524497
 
 	column Column1
 		dataType: string

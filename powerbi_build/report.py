@@ -432,6 +432,9 @@ def deals_table(page, key, x, y, w, h):
                    {"properties": {"fontColor": {"solid": {"color": {"expr": measure_ref("Color Review Reason")}}}}, "selector": each(qref(8))}],
         "columnFormatting": [{"properties": {"labelDisplayUnits": lit(1000), "labelPrecision": lint(0)}, "selector": {"metadata": qref(3)}}],
         "columnWidth": [{"properties": {"value": lit(wd)}, "selector": {"metadata": qref(i)}} for i, (_, wd) in enumerate(cols)],
+        # report convention: every column after the first is centered, header and values
+        "columnFormatting": [{"properties": {"alignment": lit("Center"), "styleHeader": lit(True), "styleValues": lit(True)},
+                              "selector": {"metadata": qref(i)}} for i in range(1, len(cols))],
         "total": [{"properties": {"totals": lit(False)}}],
     }
     v = visual(page, key, "tableEx", x, y, w, h, {"Values": {"projections": projections}}, objects)
@@ -450,7 +453,7 @@ def risk_page(page):
         ("Risk Flagged Deals", "Risk Flagged Note", "Color Risk Flagged"),
     ]
     vs += kpi_cells(page, cells, {"Open Pipeline This Quarter", "Risk Model Expects", "Risk Late Low", "Risk Slipped"},
-                    labels=["Scheduled by reps this quarter", "Model expects to close this quarter", "Late-stage deals at risk", "Win chance dropped",
+                    labels=["Scheduled to close (reps)", "Expected to close (model)", "Late-stage deals at risk", "Win chance dropped",
                             "Deals with CRM issues"],
                     tips=["Open deals whose CRM close date falls in this quarter, as of the selected week: what reps say will close.",
                           "What the model expects those scheduled deals to bring in: each deal's amount × its chance of "
@@ -503,8 +506,64 @@ def risk_page(page):
     return vs
 
 
+BLUE_HEX = "#2F7FEA"
+
+
+def data_bar(lo=None, hi=None):
+    """Native data bar, as Power BI Desktop saves it: it lives in the column's columnFormatting entry (not under values),
+    with theme color tokens. lo/hi fix the scale (e.g. 0-1 for a share); without them Power BI uses the column's range."""
+    tok = lambda t: {"solid": {"color": {"expr": {"Literal": {"Value": f"'{t}'"}}}}}
+    bar = {}
+    if lo is not None:
+        bar["minValue"] = {"expr": {"Literal": {"Value": f"{lo}D"}}}
+        bar["maxValue"] = {"expr": {"Literal": {"Value": f"{hi}D"}}}
+    bar.update({"positiveColor": tok("maxColor"), "negativeColor": tok("minColor"), "axisColor": tok("foreground"),
+                "reverseDirection": lit(False), "hideText": lit(False), "totalMatchingOption": {"expr": {"Literal": {"Value": "1L"}}}})
+    return {"dataBars": bar}
+
+
+def conv_table(page, key, x, y, w, h, cols, colors=None, bars=None, sort=None, size=11, pad=5, center=()):
+    """Native table for the Conversion page: cols = [(projection, width)], colors = {column index: font color measure},
+    bars = {column index: (min, max) or None} for data bars, sort = (measure, direction).
+    Every column after the first is centered (report convention); `center` is kept for callers that pass it."""
+    projections = []
+    for p, _ in cols:
+        p = dict(p)
+        p.pop("active", None)
+        projections.append(p)
+    qref = lambda i: projections[i]["queryRef"]
+    each = lambda q: {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": q}
+    values = [{"properties": {"fontColor": color(INK), "backColorPrimary": color("#FFFFFF"), "backColorSecondary": color("#FFFFFF"),
+                              "fontSize": lit(size), "fontFamily": lit("Segoe UI"), "wordWrap": lit(False)}}]
+    values += [{"properties": {"fontColor": {"solid": {"color": {"expr": measure_ref(mc)}}}}, "selector": each(qref(i))}
+               for i, mc in (colors or {}).items()]
+    objects = {
+        "grid": [{"properties": {"gridHorizontal": lit(True), "gridHorizontalColor": color("#E2E9F3"), "gridVertical": lit(False),
+                                 "rowPadding": lit(pad), "outlineStyle": lit(0)}}],
+        "columnHeaders": [{"properties": {"fontColor": color(MUTED), "backColor": color("#FFFFFF"), "fontSize": lit(10),
+                                          "fontFamily": lit("Segoe UI Semibold"), "wordWrap": lit(False), "outlineStyle": lit(0)}}],
+        # specific-column formatting: every column after the first centered (header + values), plus any data bar
+        # a column with a data bar is right-aligned instead, so its number sits clear of the bar
+        "columnFormatting": [{"properties": {"alignment": lit("Right" if i in (bars or {}) else "Center"),
+                                             "styleHeader": lit(True), "styleValues": lit(True),
+                                             **(data_bar(*(bars[i] or ())) if i in (bars or {}) else {})},
+                              "selector": {"metadata": qref(i)}} for i in range(1, len(cols))],
+        "values": values,
+        "columnWidth": [{"properties": {"value": lit(wd)}, "selector": {"metadata": qref(i)}} for i, (_, wd) in enumerate(cols)],
+        "total": [{"properties": {"totals": lit(False)}}],
+    }
+    v = visual(page, key, "tableEx", x, y, w, h, {"Values": {"projections": projections}}, objects)
+    if sort:
+        v["visual"]["query"]["sortDefinition"] = {"sort": [{"field": measure_ref(sort[0]), "direction": sort[1]}]}
+    return v
+
+
+SAME_POINT = (" The note compares with the same point in each of the last 4 quarters: the same number of days into the quarter, "
+              "so early-quarter numbers aren't judged against full quarters.")
+
+
 def conversion_page(page):
-    """Conversion: where are deals leaking? Coordinates match conversion_bg() in backgrounds.py."""
+    """Conversion: where are deals leaking? All native visuals; coordinates match conversion_bg() in backgrounds.py."""
     vs = header(page)
     cells = [
         ("Conv Win Rate QTD", "Conv Win Rate Note", "Color Conv Win Rate"),
@@ -514,13 +573,107 @@ def conversion_page(page):
         ("Conv Lost QTD", "Conv Lost Note", "Color Conv Lost"),
     ]
     vs += kpi_cells(page, cells, {"Conv New Pipeline QTD"}, thousands={"Conv Avg Won QTD"},
-                    images={"Conv Median Cycle QTD": "Median Cycle Value SVG"})  # the card clips the y in "days"
-    vs.append(image(page, "funnel", 122, 460, 528, 272, "Stage Funnel SVG"))
-    vs.append(image(page, "cycle", 122, 806, 528, 190, "Sales Cycle SVG"))
-    vs.append(image(page, "lost", 752, 462, 464, 282, "Lost Reasons SVG"))
-    vs.append(image(page, "callout", 752, 764, 464, 200, "Loss Callout SVG"))
-    vs.append(image(page, "sources", 1318, 462, 480, 254, "Lead Sources SVG"))
-    vs.append(image(page, "trend", 1318, 808, 480, 156, "Segment Win Rate SVG"))
+                    labels=["Win rate", "Median days to win", "Avg deal won", "New pipeline", "Deals lost"],
+                    tips=["Share of deals closed this quarter so far that were won." + SAME_POINT,
+                          "Median days from created to won, for deals won this quarter so far. Lower is faster." + SAME_POINT,
+                          "Average amount of the deals won this quarter so far." + SAME_POINT,
+                          "Value of the deals created this quarter so far." + SAME_POINT,
+                          "Deals closed as lost this quarter so far." + SAME_POINT])
+
+    # stage conversion: native table, one row per stage; data bar = of every 100 qualified deals, how many reach it
+    # widths total 510 of 560 so neither scrollbar appears
+    stage_cols = [(c("Dimension - Stage", "stage", "Stage"), 120), (m("Conv Reached per 100", "Of 100 qualified"), 170),
+                  (m("Conv Moved On", "Step conversion"), 110), (m("Conv Moved On Change", "vs last 4 qtrs"), 110)]
+    st = conv_table(page, "funnel", 106, 374, 560, 330, stage_cols, size=12, pad=7, center=(1, 2, 3),
+                    colors={3: "Color Conv Moved On Change"}, bars={1: None})
+    st["visual"]["query"]["sortDefinition"] = {"sort": [{"field": column_ref("Dimension - Stage", "stage"), "direction": "Ascending"}]}
+    vs.append(info_tip(titled(st, "Stage conversion", "Of every 100 qualified deals, how many reach each stage"),
+                       "Of 100 qualified: of every 100 deals that enter Qualified, how many get to each stage at this quarter's rates. "
+                       "Step conversion: the share of deals leaving the previous stage that advanced to this one. "
+                       "vs last 4 qtrs: change from the same point in the last 4 quarters, in red when 5+ points below."))
+
+    # sales cycle: median days to win by segment; the middle half of wins is in the tooltip
+    cyc_q = {"Category": {"projections": [c("Dimension - Deal", "segment", "Segment")]},
+             "Y": {"projections": [m("Conv Cycle Median", "Median days to win")]},
+             "Tooltips": {"projections": [m("Conv Cycle Range", "Middle half of wins"), m("Conv Cycle Won Deals", "Won deals")]}}
+    cyc_obj = {
+        "legend": [{"properties": {"show": lit(False)}}],
+        "valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False), "start": lit(0)}}],
+        "categoryAxis": [{"properties": {"showAxisTitle": lit(False), "labelColor": color(INK), "fontSize": lit(11), "innerPadding": lit(35)}}],
+        "dataPoint": [{"properties": {"fill": color(BLUE)}}],
+        "labels": [{"properties": {"show": lit(True), "color": color(INK), "fontSize": lit(11), "labelPosition": lit("OutsideEnd")}}],
+    }
+    cv = visual(page, "cycle", "clusteredBarChart", 106, 716, 560, 268, cyc_q, cyc_obj)
+    cv["visual"]["query"]["sortDefinition"] = {"sort": [{"field": measure_ref("Conv Cycle Median"), "direction": "Ascending"}]}
+    vs.append(titled(cv, "Sales cycle", "Median days from created to won, last 4 quarters"))
+
+    # why deals are lost: native matrix, reason x stage reached, shaded by count
+    lost_q = {"Rows": {"projections": [c("Dimension - Deal", "lost_reason", "Reason")]},
+              "Columns": {"projections": [c("Dimension - Stage", "stage", "Stage")]},
+              "Values": {"projections": [m("Conv Lost Count", "Lost deals")]}}
+    lq = "_Measures.Conv Lost Count"
+    cell = {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": lq}
+    lost_obj = {
+        "grid": [{"properties": {"gridHorizontal": lit(False), "gridVertical": lit(False), "rowPadding": lit(7), "outlineStyle": lit(0)}}],
+        "columnHeaders": [{"properties": {"fontColor": color(MUTED), "backColor": color("#FFFFFF"), "fontSize": lit(9.5),
+                                          "fontFamily": lit("Segoe UI Semibold"), "outlineStyle": lit(0), "alignment": lit("Center")}}],
+        "rowHeaders": [{"properties": {"fontColor": color(INK), "backColor": color("#FFFFFF"), "fontSize": lit(10.5),
+                                       "fontFamily": lit("Segoe UI"), "outlineStyle": lit(0)}}],
+        "values": [{"properties": {"fontColor": color(INK), "backColorPrimary": color("#FFFFFF"), "backColorSecondary": color("#FFFFFF"),
+                                   "fontSize": lit(10.5), "fontFamily": lit("Segoe UI Semibold")}},
+                   {"properties": {"backColor": {"solid": {"color": {"expr": measure_ref("Color Conv Lost Cell")}}},
+                                   "fontColor": {"solid": {"color": {"expr": measure_ref("Color Conv Lost Text")}}}}, "selector": cell}],
+        "subTotals": [{"properties": {"rowSubtotals": lit(True), "columnSubtotals": lit(True)}}],
+        # report convention: value columns centered, header and values (row headers stay left)
+        "columnFormatting": [{"properties": {"alignment": lit("Center"), "styleHeader": lit(True), "styleValues": lit(True)},
+                              "selector": {"metadata": lq}}],
+        "total": [{"properties": {"fontColor": color(INK), "fontFamily": lit("Segoe UI Semibold"), "backColor": color("#FFFFFF")}}],
+    }
+    lv = visual(page, "lost", "pivotTable", 730, 374, 508, 380, lost_q, lost_obj)
+    lv["visual"]["query"]["sortDefinition"] = {"sort": [{"field": measure_ref("Conv Lost Count"), "direction": "Descending"}]}
+    vs.append(titled(lv, "Why deals are lost", "By reason and the stage the deal reached"))
+
+    # loss callouts: two native cards (value = the reason, title = what it is, note = share of losses)
+    for i, (key, title, value, note) in enumerate([("toploss", "Most common loss reason", "Conv Top Loss Reason", "Conv Top Loss Note"),
+                                                    ("riseloss", "Rising fastest", "Conv Rising Loss Reason", "Conv Rising Loss Note")]):
+        x = 730 + i * 258
+        # 13pt fits the longest loss reason ("No decision / went dark") in the card's width without cutting it off
+        vs.append(info_tip(titled(card(page, key, x, 772, 250, 120, value, 13), title, upper_kpi=True),
+                           "The loss reason with the biggest share of this quarter's losses so far." if i == 0 else
+                           "The loss reason whose share of losses grew most vs the same point in the last 4 quarters."))
+        vs.append(card(page, key + "note", x, 888, 250, 44, note, 11, bold=False, font="Segoe UI"))
+
+    # lead sources: native table; data bar = share of new deals in the last 4 weeks
+    src_cols = [(c("Dimension - Deal", "lead_source", "Source"), 118), (m("Conv Source New Share", "New deals, last 4 wks"), 160),
+                (m("Conv Source Win Rate", "Win rate"), 80), (m("Conv Source Avg Won", "Avg won"), 80)]
+    sv = conv_table(page, "sources", 1302, 374, 512, 312, src_cols, size=12, pad=7, colors={2: "Color Conv Source Win Rate"}, bars={1: (0, 1)},
+                    sort=("Conv Source New Share", "Descending"), center=(1, 2, 3))
+    vs.append(info_tip(titled(sv, "Lead sources", "Where new deals come from, and how each converts"),
+                       "New deals: each source's share of deals created in the 4 weeks up to the selected week. Win rate and avg "
+                       "won: deals closed in the last 4 full quarters. Win rate is red when 5+ points below the overall rate."))
+
+    # win rate by segment: this quarter vs usual at this point, native clustered bar
+    seg_q = {"Category": {"projections": [c("Dimension - Deal", "segment", "Segment")]},
+             "Y": {"projections": [m("Conv Segment Win Rate", "This quarter"), m("Conv Segment Win Rate Usual", "Usual at this point")]},
+             "Tooltips": {"projections": [m("Conv Segment Change", "Change"), m("Conv Segment Closed", "Closed this quarter")]}}
+    ser = lambda t: {"metadata": f"_Measures.{t}"}
+    seg_obj = {
+        "legend": [{"properties": {"show": lit(True), "position": lit("Top"), "showTitle": lit(False),
+                                   "labelColor": color(MUTED), "fontSize": lit(10)}}],
+        "valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False), "start": lit(0)}}],
+        "categoryAxis": [{"properties": {"showAxisTitle": lit(False), "labelColor": color(INK), "fontSize": lit(11), "innerPadding": lit(30)}}],
+        "dataPoint": [{"properties": {"fill": color(BLUE)}, "selector": ser("Conv Segment Win Rate")},
+                      {"properties": {"fill": color("#B9C6D8")}, "selector": ser("Conv Segment Win Rate Usual")},
+                      # gray when fewer than 30 deals have closed this quarter (too few to judge)
+                      {"properties": {"fill": {"solid": {"color": {"expr": measure_ref("Color Conv Segment")}}}},
+                       "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": "_Measures.Conv Segment Win Rate"}}],
+        "labels": [{"properties": {"show": lit(True), "color": color(INK), "fontSize": lit(10), "labelPosition": lit("OutsideEnd")}}],
+    }
+    gv = visual(page, "trend", "clusteredBarChart", 1302, 696, 512, 290, seg_q, seg_obj)
+    gv["visual"]["query"]["sortDefinition"] = {"sort": [{"field": measure_ref("Conv Segment Win Rate Usual"), "direction": "Descending"}]}
+    vs.append(info_tip(titled(gv, "Win rate by segment", "Deals closed this quarter so far vs the same point, last 4 quarters"),
+                       "This quarter: share of deals closed so far that were won (gray when fewer than 30 have closed). Usual: the "
+                       "same number of days into each of the last 4 quarters. Hover a bar for the change and the deal count."))
     return vs
 
 
