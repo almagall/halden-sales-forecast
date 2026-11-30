@@ -3,10 +3,10 @@
   "name": "f02dc31b920ec84dac21",
   "position": {
     "x": 1554,
-    "y": 410,
+    "y": 376,
     "z": 1000,
     "width": 276,
-    "height": 250,
+    "height": 286,
     "tabOrder": 1000
   },
   "visual": {
@@ -39,10 +39,10 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Acc Cal Scored Callout"
+                  "Property": "Acc Cal Scored"
                 }
               },
-              "queryRef": "_Measures.Acc Cal Scored Callout",
+              "queryRef": "_Measures.Acc Cal Scored",
               "nativeQueryRef": "Scored",
               "displayName": "Scored"
             },
@@ -54,10 +54,10 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Acc Cal Won Callout"
+                  "Property": "Acc Cal Won"
                 }
               },
-              "queryRef": "_Measures.Acc Cal Won Callout",
+              "queryRef": "_Measures.Acc Cal Won",
               "nativeQueryRef": "Won",
               "displayName": "Won"
             },
@@ -69,10 +69,10 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Acc Cal Gap Callout"
+                  "Property": "Acc Cal Gap"
                 }
               },
-              "queryRef": "_Measures.Acc Cal Gap Callout",
+              "queryRef": "_Measures.Acc Cal Gap",
               "nativeQueryRef": "Gap",
               "displayName": "Gap"
             }
@@ -112,7 +112,7 @@
             "rowPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "5D"
+                  "Value": "2D"
                 }
               }
             },
@@ -208,7 +208,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.Acc Cal Scored Callout"
+            "metadata": "_Measures.Acc Cal Scored"
           }
         },
         {
@@ -236,7 +236,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.Acc Cal Won Callout"
+            "metadata": "_Measures.Acc Cal Won"
           }
         },
         {
@@ -264,7 +264,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.Acc Cal Gap Callout"
+            "metadata": "_Measures.Acc Cal Gap"
           }
         }
       ],
@@ -307,7 +307,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "10.5D"
+                  "Value": "10D"
                 }
               }
             },
@@ -354,7 +354,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.Acc Cal Scored Callout"
+            "metadata": "_Measures.Acc Cal Scored"
           }
         },
         {
@@ -368,7 +368,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.Acc Cal Won Callout"
+            "metadata": "_Measures.Acc Cal Won"
           }
         },
         {
@@ -382,7 +382,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.Acc Cal Gap Callout"
+            "metadata": "_Measures.Acc Cal Gap"
           }
         }
       ],
@@ -657,7 +657,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Three bands called out by a fixed rule: the lowest, middle and highest band the model scored 20% or higher. Gap = won minus scored; positive means deals won more often than the model said.'"
+                  "Value": "'10-point bands of the model''s chance (everything scored 70%+ is one band), each with at least 100 finished deals behind it: the same bands as the dots. Gap = won minus scored; positive means deals won more often than the model said.'"
                 }
               }
             },

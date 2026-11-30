@@ -622,7 +622,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'One dot per 10-point band of the model''s chance, sized by deal count, from quarters that finished before the selected week, company-wide. Dots above the diagonal won more often than the model said.'"
+                  "Value": "'One dot per 10-point band of the model''s chance (70%+ is one band), sized by deal count, from quarters that finished before the selected week, company-wide. Dots above the diagonal won more often than the model said.'"
                 }
               }
             },
